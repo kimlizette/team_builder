@@ -2,7 +2,7 @@ import pydantic
 
 
 class TeamGenerationRequest(pydantic.BaseModel):
-    starter: int
+    starter: str
     encounter: str
     rival: str | None
 

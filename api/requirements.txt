@@ -1,0 +1,9 @@
+uvicorn
+fastapi
+pandas
+requests
+beautifulsoup4
+matplotlib
+seaborn
+wordcloud
+scikit-learn
