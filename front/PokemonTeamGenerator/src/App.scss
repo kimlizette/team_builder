@@ -1,0 +1,502 @@
+.app-content {
+  min-height: 100vh;
+  padding: 2rem 1rem;
+  background: #F7FADE;
+}
+
+.app-grid {
+  max-width: calc(100% - 3rem);
+  margin: 0 auto;
+}
+
+.app-grid.cds--css-grid,
+.cds--css-grid.app-grid {
+  margin-left: 1.5rem;
+  margin-right: 1.5rem;
+}
+
+.app-title {
+  color: #1f2937;
+  font-size: 2.5rem;
+  font-weight: 700;
+  margin-bottom: 2rem;
+  text-align: center;
+  text-shadow: 2px 2px 4px rgba(255, 255, 255, 0.5);
+}
+
+.section-title {
+  font-size: 1.5rem;
+  font-weight: 600;
+  margin-bottom: 1.5rem;
+  color: #1f2937;
+}
+
+.subsection-title {
+  font-size: 1.25rem;
+  font-weight: 600;
+  margin-bottom: 1rem;
+  color: #1f2937;
+}
+
+.input-tile,
+.pokemon-list-tile,
+.opponent-tile,
+.team-tile,
+.info-tile {
+  background: #ffffff;
+  border-radius: 8px;
+  padding: 1.5rem;
+  margin-bottom: 1.5rem;
+  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+}
+
+.input-tile {
+  height: 450px;
+  display: flex;
+  flex-direction: column;
+}
+
+.opponent-tile {
+  height: 450px;
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+}
+
+.info-tile {
+  height: 400px;
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  
+  .subsection-title {
+    flex-shrink: 0;
+  }
+  
+  .info-list {
+    flex: 1;
+    overflow-y: auto;
+  }
+}
+
+.dropdown-container {
+  margin-bottom: 1.5rem;
+}
+
+.generate-button {
+  width: 100%;
+  margin-top: 1rem;
+  background-color: #CBE8BA !important;
+  color: #1f2937 !important;
+  
+  &:hover {
+    background-color: #b8d9a5 !important;
+  }
+}
+
+.empty-state {
+  color: #6b7280;
+  font-style: italic;
+  text-align: center;
+  padding: 2rem;
+}
+
+.type-tag {
+  margin-right: 0.25rem;
+  margin-bottom: 0.25rem;
+}
+
+.team-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 1rem;
+  gap: 2rem;
+  
+  .section-title {
+    margin-bottom: 0;
+    flex: 1;
+  }
+  
+  .team-option-dropdown {
+    min-width: 200px;
+    flex-shrink: 0;
+  }
+}
+
+.team-grid {
+  margin-top: 1rem;
+}
+
+.pokemon-card {
+  background: linear-gradient(135deg, #f3f4f6 0%, #e5e7eb 100%);
+  border-radius: 8px;
+  padding: 1.5rem;
+  margin-bottom: 1rem;
+  border: 2px solid #d1d5db;
+  transition: transform 0.2s, box-shadow 0.2s;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  
+  &:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 8px 16px rgba(0, 0, 0, 0.15);
+  }
+}
+
+.team-pokemon-sprite {
+  width: 96px;
+  height: 96px;
+  object-fit: contain;
+  margin-bottom: 0.5rem;
+  image-rendering: pixelated;
+  image-rendering: -moz-crisp-edges;
+  image-rendering: crisp-edges;
+}
+
+.team-pokemon-number {
+  font-size: 0.875rem;
+  color: #9ca3af;
+  font-weight: 600;
+  margin-bottom: 0.5rem;
+}
+
+.pokemon-name {
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: #1f2937;
+  margin-bottom: 0.5rem;
+  text-align: center;
+}
+
+.pokemon-level {
+  font-size: 1rem;
+  color: #6b7280;
+  margin-bottom: 0.75rem;
+  text-align: center;
+}
+
+.pokemon-types {
+  margin-bottom: 1rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  justify-content: center;
+}
+
+.pokemon-moves {
+  margin-top: 1rem;
+  width: 100%;
+  
+  strong {
+    color: #374151;
+    font-size: 1rem;
+  }
+  
+  ul {
+    margin-top: 0.5rem;
+    padding-left: 1.5rem;
+    text-align: left;
+    
+    li {
+      color: #4b5563;
+      margin-bottom: 0.25rem;
+    }
+  }
+}
+
+.info-tile {
+  background: #ffffff;
+  
+  .subsection-title {
+    color: #1f2937;
+  }
+}
+
+.info-list {
+  list-style-type: disc;
+  padding-left: 1.5rem;
+  
+  li {
+    color: #4b5563;
+    margin-bottom: 0.5rem;
+    line-height: 1.6;
+  }
+}
+
+// Opponent Pokemon Section Styles
+.opponent-container {
+  display: flex;
+  gap: 2rem;
+  align-items: flex-start;
+}
+
+.trainer-info {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 200px;
+  padding: 1rem;
+  background: #CBE8BA;
+  border-radius: 8px;
+  border: 2px solid #b8d9a5;
+}
+
+.trainer-image {
+  width: 120px;
+  height: 120px;
+  object-fit: contain;
+  margin-bottom: 1rem;
+  image-rendering: pixelated;
+  image-rendering: -moz-crisp-edges;
+  image-rendering: crisp-edges;
+}
+
+.trainer-name {
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: #1f2937;
+  margin-bottom: 0.5rem;
+  text-align: center;
+}
+
+.trainer-badge {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: #6b7280;
+  margin-bottom: 0.25rem;
+  text-align: center;
+}
+
+.trainer-specialty {
+  font-size: 0.875rem;
+  color: #9ca3af;
+  font-style: italic;
+  text-align: center;
+}
+
+.opponent-pokemon-grid {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 0.75rem;
+  flex: 1;
+}
+
+.opponent-pokemon-card {
+  background: linear-gradient(135deg, #f9fafb 0%, #f3f4f6 100%);
+  border-radius: 8px;
+  padding: 1rem;
+  border: 2px solid #e5e7eb;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  transition: transform 0.2s, box-shadow 0.2s;
+  
+  &:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 8px 16px rgba(0, 0, 0, 0.15);
+  }
+}
+
+.pokemon-sprite {
+  width: 80px;
+  height: 80px;
+  object-fit: contain;
+  margin-bottom: 0.5rem;
+  image-rendering: pixelated;
+  image-rendering: -moz-crisp-edges;
+  image-rendering: crisp-edges;
+}
+
+.pokemon-number {
+  font-size: 0.75rem;
+  color: #9ca3af;
+  font-weight: 600;
+  margin-bottom: 0.25rem;
+}
+
+.pokemon-card-name {
+  font-size: 1rem;
+  font-weight: 700;
+  color: #1f2937;
+  margin-bottom: 0.25rem;
+  text-align: center;
+}
+
+.pokemon-card-level {
+  font-size: 0.875rem;
+  color: #6b7280;
+  margin-bottom: 0.5rem;
+}
+
+.pokemon-card-types {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  justify-content: center;
+}
+
+// Responsive adjustments
+@media (max-width: 768px) {
+  .app-title {
+    font-size: 2rem;
+  }
+  
+  .app-content {
+    padding: 1rem;
+  }
+  
+  .input-tile,
+  .pokemon-list-tile,
+  .opponent-tile,
+  .team-tile,
+  .info-tile {
+    padding: 1rem;
+  }
+  
+  .opponent-container {
+    flex-direction: column;
+    align-items: center;
+  }
+  
+  .trainer-info {
+    width: 100%;
+    max-width: 300px;
+  }
+  
+  .opponent-pokemon-grid {
+    grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+  }
+}
+
+// Carbon Design System overrides for better Pokemon theme
+.cds--dropdown {
+  background-color: #ffffff;
+  border: 2px solid #d1d5db;
+  border-radius: 4px;
+  
+  &:hover {
+    border-color: #9ca3af;
+  }
+  
+  &:focus-within {
+    border-color: #CBE8BA;
+    box-shadow: 0 0 0 2px rgba(203, 232, 186, 0.3);
+  }
+}
+
+.cds--list-box {
+  background-color: #ffffff;
+  border: 2px solid #d1d5db;
+  border-radius: 4px;
+  
+  &:hover {
+    border-color: #9ca3af;
+  }
+  
+  &.cds--list-box--expanded {
+    border-color: #CBE8BA;
+    box-shadow: 0 0 0 2px rgba(203, 232, 186, 0.3);
+  }
+  
+  &.cds--list-box--disabled {
+    border-color: #e5e7eb;
+    background-color: #f9fafb;
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+}
+
+.cds--list-box__field {
+  background-color: #ffffff;
+  color: #1f2937;
+  border: none;
+}
+
+.cds--list-box__menu-icon {
+  right: 1rem;
+  
+  svg {
+    fill: #1f2937;
+    width: 20px;
+    height: 20px;
+  }
+}
+
+.cds--list-box__menu-icon--open {
+  svg {
+    fill: #CBE8BA;
+  }
+}
+
+.cds--list-box--disabled .cds--list-box__menu-icon {
+  svg {
+    fill: #9ca3af;
+  }
+}
+
+.cds--list-box__label {
+  color: #1f2937 !important;
+}
+
+.cds--list-box__menu {
+  background-color: #ffffff;
+}
+
+.cds--list-box__menu-item {
+  background-color: #ffffff;
+  color: #1f2937;
+  
+  &:hover {
+    background-color: #f3f4f6;
+  }
+}
+
+.cds--list-box__menu-item__option {
+  color: #1f2937 !important;
+}
+
+.cds--list-box__menu-item--highlighted {
+  background-color: #e5e7eb;
+  color: #1f2937;
+}
+
+.cds--list-box__selection {
+  color: #1f2937;
+}
+
+.cds--dropdown-text {
+  color: #1f2937 !important;
+}
+
+.cds--structured-list {
+  background-color: transparent;
+}
+
+.cds--structured-list-row {
+  border-bottom: 1px solid #e5e7eb;
+}
+
+.cds--structured-list-th,
+.cds--structured-list-td {
+  color: #1f2937;
+  font-weight: 500;
+}
+
+// Ensure all text in tiles is dark
+.input-tile,
+.pokemon-list-tile,
+.opponent-tile,
+.team-tile,
+.info-tile {
+  color: #1f2937;
+  
+  label {
+    color: #374151 !important;
+  }
+  
+  .cds--label {
+    color: #374151 !important;
+  }
+}

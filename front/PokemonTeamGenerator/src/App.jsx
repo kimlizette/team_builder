@@ -1,0 +1,351 @@
+import React, { useState, useEffect } from 'react';
+import {
+  Content,
+  Theme,
+  Grid,
+  Column,
+  Dropdown,
+  Button,
+  Tile,
+  StructuredListWrapper,
+  StructuredListHead,
+  StructuredListBody,
+  StructuredListRow,
+  StructuredListCell,
+  Tag,
+  Loading
+} from '@carbon/react';
+import { Renew } from '@carbon/icons-react';
+import axios from 'axios';
+import './App.scss';
+
+function App() {
+  const [starters] = useState([
+    { id: '255', text: 'Torchic', pokedex_id: '255' },
+    { id: '252', text: 'Treecko', pokedex_id: '252' },
+    { id: '258', text: 'Mudkip', pokedex_id: '258' }
+  ]);
+  
+  const [encounters, setEncounters] = useState([]);
+  const [selectedStarter, setSelectedStarter] = useState(null);
+  const [selectedEncounter, setSelectedEncounter] = useState(null);
+  const [encounterPokemon, setEncounterPokemon] = useState([]);
+  const [generatedTeam, setGeneratedTeam] = useState(null);
+  const [selectedTeamOption, setSelectedTeamOption] = useState(null);
+  const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    // Fetch encounters from backend
+    axios.get('/api/encounters')
+      .then(response => {
+        const encounterOptions = response.data.map((enc, idx) => ({
+          id: enc,
+          text: enc
+        }));
+        setEncounters(encounterOptions);
+      })
+      .catch(error => {
+        console.error('Error fetching encounters:', error);
+      });
+  }, []);
+
+  useEffect(() => {
+    if (selectedEncounter) {
+      // Fetch pokemon for selected encounter, passing starter if it's a rival battle
+      const params = selectedEncounter.text.includes('May/Brendan') && selectedStarter
+        ? `?starter=${selectedStarter.text}`
+        : '';
+      
+      axios.get(`/api/encounter/${encodeURIComponent(selectedEncounter.text)}${params}`)
+        .then(response => {
+          setEncounterPokemon(response.data.pokemon);
+          // Add trainer info to selectedEncounter
+          setSelectedEncounter({
+            ...selectedEncounter,
+            trainerImage: response.data.trainerImage,
+            trainerName: response.data.trainerName,
+            badge: response.data.badge,
+            specialty: response.data.specialty
+          });
+        })
+        .catch(error => {
+          console.error('Error fetching encounter pokemon:', error);
+        });
+    }
+  }, [selectedEncounter?.text, selectedStarter?.text]);
+
+  // Helper function to add local sprite to Pokemon
+  const addPokemonSprite = (pokemon) => {
+    return {
+      ...pokemon,
+      image: `/sprites/pokemons/${pokemon.name.toLowerCase()}.png`
+    };
+  };
+
+  const handleGenerateTeam = async () => {
+    if (!selectedStarter || !selectedEncounter) {
+      alert('Please select both a starter and an encounter');
+      return;
+    }
+
+    setLoading(true);
+    try {
+      // Parse encounter name to get simplified format
+      let encounterName = selectedEncounter.text;
+      let simplifiedEncounter;
+      
+      if (encounterName.includes('May/Brendan')) {
+        // Map rival encounters to rival1, rival2, etc.
+        const rivalMapping = {
+          'May/Brendan - Route 103': 'rival1',
+          'May/Brendan - Route 110': 'rival2',
+          'May/Brendan - Route 119': 'rival3',
+          'May/Brendan - Lilycove City': 'rival4',
+          'May/Brendan - Route 120 (Final)': 'rival5'
+        };
+        simplifiedEncounter = rivalMapping[encounterName] || 'rival1';
+      } else {
+        // Extract just the trainer name (before the dash)
+        simplifiedEncounter = encounterName.split(' - ')[0];
+      }
+      
+      const response = await axios.post('/api/generate-team', {
+        starter: selectedStarter.pokedex_id,
+        encounter: simplifiedEncounter
+      });
+      
+      // Add local sprites to all Pokemon in all teams
+      const teamsWithSprites = response.data.teams.map(teamOption => ({
+        ...teamOption,
+        team: teamOption.team.map(addPokemonSprite)
+      }));
+      
+      setGeneratedTeam({
+        ...response.data,
+        teams: teamsWithSprites
+      });
+      
+      // Set the first team option as default
+      if (response.data.teams && response.data.teams.length > 0) {
+        setSelectedTeamOption({ id: 0, text: response.data.teams[0].name });
+      }
+    } catch (error) {
+      console.error('Error generating team:', error);
+      alert('Failed to generate team');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const getTypeColor = (type) => {
+    const colors = {
+      'Fire': 'red',
+      'Water': 'blue',
+      'Grass': 'green',
+      'Electric': 'yellow',
+      'Psychic': 'magenta',
+      'Fighting': 'orange',
+      'Normal': 'gray',
+      'Flying': 'cyan',
+      'Ground': 'warm-gray',
+      'Rock': 'cool-gray',
+      'Bug': 'teal',
+      'Ghost': 'purple',
+      'Steel': 'cool-gray',
+      'Ice': 'cyan',
+      'Dragon': 'purple',
+      'Dark': 'gray',
+      'Poison': 'purple'
+    };
+    return colors[type] || 'gray';
+  };
+
+  return (
+    <Theme theme="g100">
+      <Content className="app-content">
+        <Grid className="app-grid">
+          <Column lg={16} md={8} sm={4}>
+            <h1 className="app-title">Pokemon Emerald Team Generator</h1>
+          </Column>
+
+          {/* Input Section */}
+          <Column lg={4} md={4} sm={4}>
+            <Tile className="input-tile">
+              <h3 className="section-title">Select Your Options</h3>
+              
+              <div className="dropdown-container">
+                <Dropdown
+                  id="starter-dropdown"
+                  titleText="Starter Pokemon"
+                  label="Choose your starter"
+                  items={starters}
+                  itemToString={(item) => (item ? item.text : '')}
+                  onChange={({ selectedItem }) => setSelectedStarter(selectedItem)}
+                />
+              </div>
+
+              <div className="dropdown-container">
+                <Dropdown
+                  id="encounter-dropdown"
+                  titleText="Gym Leader / Elite Four"
+                  label="Choose your opponent"
+                  items={encounters}
+                  itemToString={(item) => (item ? item.text : '')}
+                  onChange={({ selectedItem }) => setSelectedEncounter(selectedItem)}
+                  disabled={!selectedStarter}
+                />
+              </div>
+
+              <Button
+                className="generate-button"
+                renderIcon={Renew}
+                onClick={handleGenerateTeam}
+                disabled={!selectedStarter || !selectedEncounter || loading}
+              >
+                {loading ? 'Generating...' : 'Generate Team'}
+              </Button>
+            </Tile>
+          </Column>
+
+          {/* Opponent Pokemon Section */}
+          <Column lg={12} md={8} sm={4}>
+            <Tile className="opponent-tile">
+              <h3 className="section-title">Opponent's Pokemon</h3>
+              {selectedEncounter && encounterPokemon.length > 0 ? (
+                <div className="opponent-container">
+                  {/* Trainer Info Section */}
+                  <div className="trainer-info">
+                    <img
+                      src={selectedEncounter.trainerImage}
+                      alt={selectedEncounter.trainerName}
+                      className="trainer-image"
+                    />
+                    <h4 className="trainer-name">{selectedEncounter.trainerName}</h4>
+                    <p className="trainer-badge">{selectedEncounter.badge}</p>
+                    <p className="trainer-specialty">{selectedEncounter.specialty}</p>
+                  </div>
+                  
+                  {/* Pokemon Grid */}
+                  <div className="opponent-pokemon-grid">
+                    {encounterPokemon.map((pokemon, idx) => (
+                      <div key={idx} className="opponent-pokemon-card">
+                        <img
+                          src={pokemon.image}
+                          alt={pokemon.name}
+                          className="pokemon-sprite"
+                        />
+                        <div className="pokemon-number">#{pokemon.number}</div>
+                        <h5 className="pokemon-card-name">{pokemon.name}</h5>
+                        <p className="pokemon-card-level">Level {pokemon.level}</p>
+                        <div className="pokemon-card-types">
+                          {pokemon.type.map((type, typeIdx) => (
+                            <Tag key={typeIdx} type={getTypeColor(type)} size="sm">
+                              {type}
+                            </Tag>
+                          ))}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              ) : (
+                <p className="empty-state">Select an encounter to view opponent's Pokemon</p>
+              )}
+            </Tile>
+          </Column>
+
+          {/* Generated Team Section */}
+          {generatedTeam && (
+            <>
+              <Column lg={16} md={8} sm={4}>
+                <Tile className="team-tile">
+                  <div className="team-header">
+                    <h3 className="section-title">Your Generated Team</h3>
+                    {generatedTeam.teams && generatedTeam.teams.length > 0 && (
+                      <Dropdown
+                        id="team-option-dropdown"
+                        titleText=""
+                        label="Select team option"
+                        items={generatedTeam.teams.map((team, idx) => ({ id: idx, text: team.name }))}
+                        itemToString={(item) => (item ? item.text : '')}
+                        selectedItem={selectedTeamOption}
+                        onChange={({ selectedItem }) => setSelectedTeamOption(selectedItem)}
+                        className="team-option-dropdown"
+                      />
+                    )}
+                  </div>
+                  {loading ? (
+                    <Loading description="Generating team..." withOverlay={false} />
+                  ) : (
+                    <Grid className="team-grid">
+                      {selectedTeamOption && generatedTeam.teams[selectedTeamOption.id].team.map((pokemon, idx) => (
+                        <Column lg={5} md={4} sm={4} key={idx}>
+                          <Tile className="pokemon-card">
+                            {pokemon.image && (
+                              <img
+                                src={pokemon.image}
+                                alt={pokemon.name}
+                                className="team-pokemon-sprite"
+                              />
+                            )}
+                            {pokemon.pokedex_id && (
+                              <div className="team-pokemon-number">#{pokemon.pokedex_id}</div>
+                            )}
+                            <h4 className="pokemon-name">{pokemon.name}</h4>
+                            <div className="pokemon-types">
+                              {pokemon.type.map((type, typeIdx) => (
+                                <Tag key={typeIdx} type={getTypeColor(type)} size="sm">
+                                  {type}
+                                </Tag>
+                              ))}
+                            </div>
+                          </Tile>
+                        </Column>
+                      ))}
+                    </Grid>
+                  )}
+                </Tile>
+              </Column>
+
+              {/* Items, Berries, and Tips Section */}
+              <Column lg={5} md={4} sm={4}>
+                <Tile className="info-tile">
+                  <h4 className="subsection-title">Recommended Items</h4>
+                  <ul className="info-list">
+                    {generatedTeam.items.map((item, idx) => (
+                      <li key={idx}>{item}</li>
+                    ))}
+                  </ul>
+                </Tile>
+              </Column>
+
+              <Column lg={5} md={4} sm={4}>
+                <Tile className="info-tile">
+                  <h4 className="subsection-title">Recommended Berries</h4>
+                  <ul className="info-list">
+                    {generatedTeam.berries.map((berry, idx) => (
+                      <li key={idx}>{berry}</li>
+                    ))}
+                  </ul>
+                </Tile>
+              </Column>
+
+              <Column lg={6} md={4} sm={4}>
+                <Tile className="info-tile">
+                  <h4 className="subsection-title">Battle Tips</h4>
+                  <ul className="info-list">
+                    {generatedTeam.tips.map((tip, idx) => (
+                      <li key={idx}>{tip}</li>
+                    ))}
+                  </ul>
+                </Tile>
+              </Column>
+            </>
+          )}
+        </Grid>
+      </Content>
+    </Theme>
+  );
+}
+
+export default App;
