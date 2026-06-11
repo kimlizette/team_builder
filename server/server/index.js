@@ -127,7 +127,7 @@ app.post('/api/generate-team', async (req, res) => {
   try {
     // 1. Forward the request parameters directly to your Python FastAPI backend
     const fastApiResponse = await axios.post('http://127.0.0.1:8000/api/generate-team', {
-      starter: starter,
+      starter: parseInt(starter),
       encounter: encounter
     }, {
       headers: {'Content-Type': 'application/json'}

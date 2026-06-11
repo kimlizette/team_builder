@@ -34,7 +34,7 @@ def generate_counter_teams(payload: schemas.TeamGenerationRequest):
     response contract model.
     """
     #  Parameters from request
-    starter_id = int(payload.starter)
+    starter_id = payload.starter
     encounter_id = str(payload.encounter).lower()
     # rival = str(payload.rival) - TODO future
 
