@@ -76,7 +76,7 @@ def run_team_generation_pipeline(
     )
     opponent_team_df = get_trainer_team_details(encounter_id, trainers_data, pokemon_df)
 
-    log.info(f"Battling '{encounter_id}' with: ")
+    log.info(f"Battling '{encounter_id}' with: {opponent_team_df}")
 
     cleaner.save_cleaned_datasets(
         pokemon_df, items_df, berries_df, abilities_df
@@ -88,7 +88,7 @@ def run_team_generation_pipeline(
     ability_feat, item_feat, berry_feat = engineer.build_text_features()
     type_feat = engineer.encode_pokemon_types(pokemon_df)
 
-    type_feat.to_csv("features_pokemon_types.csv")  # TODO - remove
+    type_feat.to_csv("output/features_pokemon_types.csv")  # TODO - remove
 
     # TODO
     log.info("Creating counter team")

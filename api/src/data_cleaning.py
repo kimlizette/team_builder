@@ -13,6 +13,7 @@ log: logging.Logger = logging.getLogger(__name__)
 class PokemonDataCleaner:
     def __init__(self, raw_pokemon_csv_path: Path):
         self.raw_pokemon_path: Path = raw_pokemon_csv_path
+        self.output_dir = Path("output")
         try:
             if not self.raw_pokemon_path.exists():
                 raise FileNotFoundError
@@ -347,7 +348,7 @@ class PokemonDataCleaner:
     def save_cleaned_datasets(
         self, pokemon, items, berries, abilities
     ):  # TODO - remove
-        pokemon.to_csv("pokemon_clean.csv", index=False)
-        items.to_csv("items_clean.csv", index=False)
-        berries.to_csv("berries_clean.csv", index=False)
-        abilities.to_csv("abilities_clean.csv", index=False)
+        pokemon.to_csv(self.output_dir / "pokemon_clean.csv", index=False)
+        items.to_csv(self.output_dir / "items_clean.csv", index=False)
+        berries.to_csv(self.output_dir / "berries_clean.csv", index=False)
+        abilities.to_csv(self.output_dir / "abilities_clean.csv", index=False)
