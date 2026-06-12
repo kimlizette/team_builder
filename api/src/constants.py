@@ -73,6 +73,80 @@ GEN3_FILTER: list[int] = [
 
 # Source: https://pokemondb.net/emerald
 UNOBTAINABLE_IDS: list[int] = [283, 284, 307, 308, 315, 335, 337]
+# Source: https://www.serebii.net/emerald/gym.shtml
+BOSS_ITEMS: dict[int, str] = {
+    299: "oran berry",  # Nosepass
+    296: "sitrus berry",  # Makuhita
+    310: "sitrus berry",  # Manectric
+    324: "white herb",  # Torkoal
+    289: "sitrus berry",  # Slaking
+    334: "oran berry",  # Altaria
+    337: "sitrus berry",  # Lunatone
+    338: "sitrus berry",  # Solrock
+    230: "chesto berry",  # Kingdra
+    359: "sitrus berry",  # Absol
+    365: "sitrus berry",  # Walrein
+    373: "sitrus berry",  # Salamence
+    350: "sitrus berry",  # Milotic
+}
+
+RIVALS = [
+    {
+        "trainer_name": "rival1",
+        "pokemon_team": [
+            {"pokedex_id": 252, "pokemon_lvl": 5},
+            {"pokedex_id": 255, "pokemon_lvl": 5},
+            {"pokedex_id": 258, "pokemon_lvl": 5},
+        ],
+    },
+    {
+        "trainer_name": "rival2",
+        "pokemon_team": [
+            {"pokedex_id": 278, "pokemon_lvl": 18},
+            {"pokedex_id": 270, "pokemon_lvl": 18},
+            {"pokedex_id": 273, "pokemon_lvl": 18},
+            {"pokedex_id": 253, "pokemon_lvl": 20},
+            {"pokedex_id": 256, "pokemon_lvl": 20},
+            {"pokedex_id": 259, "pokemon_lvl": 20},
+        ],
+    },
+    {
+        "trainer_name": "rival3",
+        "pokemon_team": [
+            {"pokedex_id": 279, "pokemon_lvl": 29},
+            {"pokedex_id": 271, "pokemon_lvl": 29},
+            {"pokedex_id": 274, "pokemon_lvl": 29},
+            {"pokedex_id": 322, "pokemon_lvl": 29},
+            {"pokedex_id": 253, "pokemon_lvl": 31},
+            {"pokedex_id": 256, "pokemon_lvl": 31},
+            {"pokedex_id": 259, "pokemon_lvl": 31},
+        ],
+    },
+    {
+        "trainer_name": "rival4",
+        "pokemon_team": [
+            {"pokedex_id": 279, "pokemon_lvl": 31},
+            {"pokedex_id": 271, "pokemon_lvl": 32},
+            {"pokedex_id": 274, "pokemon_lvl": 32},
+            {"pokedex_id": 322, "pokemon_lvl": 32},
+            {"pokedex_id": 253, "pokemon_lvl": 34},
+            {"pokedex_id": 256, "pokemon_lvl": 34},
+            {"pokedex_id": 259, "pokemon_lvl": 34},
+        ],
+    },
+    {
+        "trainer_name": "rival5",
+        "pokemon_team": [
+            {"pokedex_id": 279, "pokemon_lvl": 41},
+            {"pokedex_id": 272, "pokemon_lvl": 42},
+            {"pokedex_id": 275, "pokemon_lvl": 42},
+            {"pokedex_id": 323, "pokemon_lvl": 42},
+            {"pokedex_id": 254, "pokemon_lvl": 44},
+            {"pokedex_id": 257, "pokemon_lvl": 44},
+            {"pokedex_id": 260, "pokemon_lvl": 44},
+        ],
+    },
+]
 
 STARTERS = {
     252: [252, 253, 254],  # Treecko, Grovyle, Sceptile
@@ -386,20 +460,3 @@ for index, milestone in enumerate(BOSS_CHRON_ORDER):
                 + CATCHABLE_MILESTONES[previous_milestone]
             )
         )
-
-# Source: https://www.serebii.net/emerald/gym.shtml
-BOSS_ITEMS: dict[int, str] = {
-    299: "oran berry",  # Nosepass
-    296: "sitrus berry",  # Makuhita
-    310: "sitrus berry",  # Manectric
-    324: "white herb",  # Torkoal
-    289: "sitrus berry",  # Slaking
-    334: "oran berry",  # Altaria
-    337: "sitrus berry",  # Lunatone
-    338: "sitrus berry",  # Solrock
-    230: "chesto berry",  # Kingdra
-    359: "sitrus berry",  # Absol
-    365: "sitrus berry",  # Walrein
-    373: "sitrus berry",  # Salamence
-    350: "sitrus berry",  # Milotic
-}

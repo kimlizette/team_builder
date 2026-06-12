@@ -116,76 +116,27 @@ class PokemonDataCleaner:
 
         skipped_first_dusclops: bool = False
         for trainer in trainers_data:
-            for pokemon in trainer["pokemon_team"]:
+            trainer_key: str = trainer["trainer_name"]
+            team_size: int = len(trainer["pokemon_team"])
+
+            for idx, pokemon in enumerate(trainer["pokemon_team"]):
                 pid: int = pokemon["pokedex_id"]
-                if pid == 356:  # only add item to second Dusclops
+
+                if pid == 356:
                     if not skipped_first_dusclops:
                         skipped_first_dusclops = True
                         continue
                     pokemon["held_item"] = "sitrus berry"
-                elif pokemon["pokedex_id"] in constants.BOSS_ITEMS:
-                    pokemon["held_item"] = constants.BOSS_ITEMS[pokemon["pokedex_id"]]
+
+                elif pid in constants.BOSS_ITEMS:
+                    if trainer_key == "drake" and idx != team_size - 1:
+                        continue
+                    pokemon["held_item"] = constants.BOSS_ITEMS[pid]
+
         return self._add_rivals(trainers_data)
 
     def _add_rivals(self, trainers_data: list) -> list[dict]:
-        rivals = [
-            {
-                "trainer_name": "rival1",
-                "pokemon_team": [
-                    {"pokedex_id": 252, "pokemon_lvl": 5},
-                    {"pokedex_id": 255, "pokemon_lvl": 5},
-                    {"pokedex_id": 258, "pokemon_lvl": 5},
-                ],
-            },
-            {
-                "trainer_name": "rival2",
-                "pokemon_team": [
-                    {"pokedex_id": 278, "pokemon_lvl": 18},
-                    {"pokedex_id": 270, "pokemon_lvl": 18},
-                    {"pokedex_id": 273, "pokemon_lvl": 18},
-                    {"pokedex_id": 253, "pokemon_lvl": 20},
-                    {"pokedex_id": 256, "pokemon_lvl": 20},
-                    {"pokedex_id": 259, "pokemon_lvl": 20},
-                ],
-            },
-            {
-                "trainer_name": "rival3",
-                "pokemon_team": [
-                    {"pokedex_id": 279, "pokemon_lvl": 29},
-                    {"pokedex_id": 271, "pokemon_lvl": 29},
-                    {"pokedex_id": 274, "pokemon_lvl": 29},
-                    {"pokedex_id": 322, "pokemon_lvl": 29},
-                    {"pokedex_id": 253, "pokemon_lvl": 31},
-                    {"pokedex_id": 256, "pokemon_lvl": 31},
-                    {"pokedex_id": 259, "pokemon_lvl": 31},
-                ],
-            },
-            {
-                "trainer_name": "rival4",
-                "pokemon_team": [
-                    {"pokedex_id": 279, "pokemon_lvl": 31},
-                    {"pokedex_id": 271, "pokemon_lvl": 32},
-                    {"pokedex_id": 274, "pokemon_lvl": 32},
-                    {"pokedex_id": 322, "pokemon_lvl": 32},
-                    {"pokedex_id": 253, "pokemon_lvl": 34},
-                    {"pokedex_id": 256, "pokemon_lvl": 34},
-                    {"pokedex_id": 259, "pokemon_lvl": 34},
-                ],
-            },
-            {
-                "trainer_name": "rival5",
-                "pokemon_team": [
-                    {"pokedex_id": 279, "pokemon_lvl": 41},
-                    {"pokedex_id": 272, "pokemon_lvl": 42},
-                    {"pokedex_id": 275, "pokemon_lvl": 42},
-                    {"pokedex_id": 323, "pokemon_lvl": 42},
-                    {"pokedex_id": 254, "pokemon_lvl": 44},
-                    {"pokedex_id": 257, "pokemon_lvl": 44},
-                    {"pokedex_id": 260, "pokemon_lvl": 44},
-                ],
-            },
-        ]
-        trainers_data.extend(rivals)
+        trainers_data.extend(constants.RIVALS)
         return trainers_data
 
     def _parse_table_dataframe(self, table) -> pd.DataFrame:

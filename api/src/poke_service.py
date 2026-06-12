@@ -195,5 +195,4 @@ def run_team_generation_pipeline(
             "Consider teaching HM moves to Pokemon not in your main team.",
         ],
     }
-
     return mock_response
