@@ -1,11 +1,10 @@
 import pydantic
-from typing import Optional
 
 
 class TeamGenerationRequest(pydantic.BaseModel):
     starter: int
     encounter: str
-    rival: Optional[str] = None
+    rival: str | None = None
 
 
 class PokemonMember(pydantic.BaseModel):
