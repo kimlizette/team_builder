@@ -330,6 +330,37 @@
   margin-bottom: 0.5rem;
 }
 
+.pokemon-held-item {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.5rem;
+  padding: 0.25rem 0.5rem;
+  background: rgba(203, 232, 186, 0.3);
+  border-radius: 4px;
+  
+  .held-label {
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: #4b5563;
+  }
+  
+  .item-sprite {
+    width: 24px;
+    height: 24px;
+    object-fit: contain;
+    image-rendering: pixelated;
+    image-rendering: -moz-crisp-edges;
+    image-rendering: crisp-edges;
+    cursor: help;
+    transition: transform 0.2s;
+    
+    &:hover {
+      transform: scale(1.2);
+    }
+  }
+}
+
 .pokemon-card-types {
   display: flex;
   flex-wrap: wrap;

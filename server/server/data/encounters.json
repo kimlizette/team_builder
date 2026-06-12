@@ -49,7 +49,8 @@
           "Rock"
         ],
         "number": "299",
-        "image": "/sprites/pokemons/nosepass.png"
+        "image": "/sprites/pokemons/nosepass.png",
+        "heldItem": "Oran Berry"
       }
     ]
   },
@@ -85,7 +86,8 @@
           "Fighting"
         ],
         "number": "296",
-        "image": "/sprites/pokemons/makuhita.png"
+        "image": "/sprites/pokemons/makuhita.png",
+        "heldItem": "Sitrus Berry"
       }
     ]
   },
@@ -157,7 +159,8 @@
           "Electric"
         ],
         "number": "310",
-        "image": "/sprites/pokemons/manectric.png"
+        "image": "/sprites/pokemons/manectric.png",
+        "heldItem": "Sitrus Berry"
       }
     ]
   },
@@ -203,7 +206,8 @@
           "Fire"
         ],
         "number": "324",
-        "image": "/sprites/pokemons/torkoal.png"
+        "image": "/sprites/pokemons/torkoal.png",
+        "heldItem": "White Herb"
       }
     ]
   },
@@ -247,7 +251,8 @@
           "Normal"
         ],
         "number": "289",
-        "image": "/sprites/pokemons/slaking.png"
+        "image": "/sprites/pokemons/slaking.png",
+        "heldItem": "Sitrus Berry"
       }
     ]
   },
@@ -341,7 +346,8 @@
           "Flying"
         ],
         "number": "334",
-        "image": "/sprites/pokemons/altaria.png"
+        "image": "/sprites/pokemons/altaria.png",
+        "heldItem": "Oran Berry"
       }
     ]
   },
@@ -434,7 +440,8 @@
           "Psychic"
         ],
         "number": "338",
-        "image": "/sprites/pokemons/solrock.png"
+        "image": "/sprites/pokemons/solrock.png",
+        "heldItem": "Sitrus Berry"
       }
     ]
   },
@@ -491,7 +498,8 @@
           "Dragon"
         ],
         "number": "230",
-        "image": "/sprites/pokemons/kingdra.png"
+        "image": "/sprites/pokemons/kingdra.png",
+        "heldItem": "Chesto Berry"
       }
     ]
   },
@@ -547,7 +555,8 @@
           "Varies"
         ],
         "number": "000",
-        "image": "/sprites/pokemons/sceptile.png"
+        "image": "/sprites/pokemons/sceptile.png",
+        "heldItem": "Sitrus Berry"
       }
     ]
   },
@@ -603,7 +612,8 @@
           "Dark"
         ],
         "number": "359",
-        "image": "/sprites/pokemons/absol.png"
+        "image": "/sprites/pokemons/absol.png",
+        "heldItem": "Sitrus Berry"
       }
     ]
   },
@@ -657,7 +667,8 @@
           "Ghost"
         ],
         "number": "356",
-        "image": "/sprites/pokemons/dusclops.png"
+        "image": "/sprites/pokemons/dusclops.png",
+        "heldItem": "Sitrus Berry"
       }
     ]
   },
@@ -713,7 +724,8 @@
           "Water"
         ],
         "number": "365",
-        "image": "/sprites/pokemons/walrein.png"
+        "image": "/sprites/pokemons/walrein.png",
+        "heldItem": "Sitrus Berry"
       }
     ]
   },
@@ -770,7 +782,8 @@
           "Flying"
         ],
         "number": "373",
-        "image": "/sprites/pokemons/salamence.png"
+        "image": "/sprites/pokemons/salamence.png",
+        "heldItem": "Sitrus Berry"
       }
     ]
   },
@@ -836,7 +849,8 @@
           "Water"
         ],
         "number": "350",
-        "image": "/sprites/pokemons/milotic.png"
+        "image": "/sprites/pokemons/milotic.png",
+        "heldItem": "Sitrus Berry"
       }
     ]
   }

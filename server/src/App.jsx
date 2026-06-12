@@ -187,7 +187,7 @@ function App() {
               <div className="dropdown-container">
                 <Dropdown
                   id="encounter-dropdown"
-                  titleText="Gym Leader / Elite Four"
+                  titleText="Opponent"
                   label="Choose your opponent"
                   items={encounters}
                   itemToString={(item) => (item ? item.text : '')}
@@ -244,6 +244,17 @@ function App() {
                             </Tag>
                           ))}
                         </div>
+                        {pokemon.heldItem && (
+                          <div className="pokemon-held-item">
+                            <span className="held-label">Held:</span>
+                            <img
+                              src={`/sprites/items/${pokemon.heldItem.toLowerCase().replace(/ /g, '-')}.png`}
+                              alt={pokemon.heldItem}
+                              title={pokemon.heldItem}
+                              className="item-sprite"
+                            />
+                          </div>
+                        )}
                       </div>
                     ))}
                   </div>
