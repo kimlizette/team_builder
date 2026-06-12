@@ -4,7 +4,7 @@ import pydantic
 class TeamGenerationRequest(pydantic.BaseModel):
     starter: int
     encounter: str
-    rival: str | None = None
+    custom: list[int] | None = None
 
 
 class PokemonMember(pydantic.BaseModel):
