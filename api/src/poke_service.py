@@ -17,22 +17,36 @@ def get_trainer_team_details(
     trainer_name: str,
     trainer_teams_list: list,
     pokemon_df: pd.DataFrame,
+    custom_team_ids: list[int] | None = None,
 ) -> pd.DataFrame:
     target_name = str(trainer_name).strip().lower()
 
-    trainer_data = None
-    for item in trainer_teams_list:
-        if item.get("trainer_name", "").strip().lower() == target_name:
-            trainer_data = item
-            break
+    if target_name == "custom":
+        if not custom_team_ids:
+            log.error(
+                "Trainer name set to 'custom' but no custom_team_ids list was provided."
+            )
+            raise ValueError(
+                "A list of Pokedex IDs must be supplied when requesting a 'custom' team."
+            )
 
-    if not trainer_data:
-        log.error(f"Failed to find trainer profile for: '{trainer_name}'")
-        raise ValueError(
-            f"Trainer '{trainer_name}' could not be discovered inside the database."
-        )
+        custom_blueprint = [{"pokedex_id": int(pid)} for pid in custom_team_ids]
+        team_blueprint_df = pd.DataFrame(custom_blueprint)
 
-    team_blueprint_df = pd.DataFrame(trainer_data["pokemon_team"])
+    else:
+        trainer_data = None
+        for item in trainer_teams_list:
+            if item.get("trainer_name", "").strip().lower() == target_name:
+                trainer_data = item
+                break
+
+        if not trainer_data:
+            log.error(f"Failed to find trainer profile for: '{trainer_name}'")
+            raise ValueError(
+                f"Trainer '{trainer_name}' could not be discovered inside the database."
+            )
+
+        team_blueprint_df = pd.DataFrame(trainer_data["pokemon_team"])
 
     result_df = pd.merge(
         team_blueprint_df,
@@ -51,11 +65,11 @@ def get_trainer_team_details(
 
 
 def run_team_generation_pipeline(
-    starter_id: int, encounter_id: str, rival_id: str | None = None
+    starter_id: int, encounter_id: str, custom: list[int] | None = None
 ) -> dict:
     raw_pokemon_path = Path("dataset/pokemon.csv")
 
-    # Step 1: Collecting Data
+    # Step 1: Collecting Data - TODO move to offline code
     log.info("Collecting data")
     scraper = PokemonDataScraper()
     trainers_raw = scraper.scrape_trainers()
