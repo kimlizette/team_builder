@@ -5,6 +5,7 @@ import {
   Grid,
   Column,
   Dropdown,
+  ComboBox,
   Button,
   Tile,
   StructuredListWrapper,
@@ -15,7 +16,7 @@ import {
   Tag,
   Loading
 } from '@carbon/react';
-import { Renew } from '@carbon/icons-react';
+import { Renew, Add, TrashCan } from '@carbon/icons-react';
 import axios from 'axios';
 import './App.scss';
 
@@ -33,6 +34,12 @@ function App() {
   const [generatedTeam, setGeneratedTeam] = useState(null);
   const [selectedTeamOption, setSelectedTeamOption] = useState(null);
   const [loading, setLoading] = useState(false);
+  
+  // Custom team builder state
+  const [allPokemon, setAllPokemon] = useState([]);
+  const [customTeam, setCustomTeam] = useState([]);
+  const [selectedPokemonToAdd, setSelectedPokemonToAdd] = useState(null);
+  const [isCustomTeam, setIsCustomTeam] = useState(false);
 
   useEffect(() => {
     // Fetch encounters from backend
@@ -47,10 +54,28 @@ function App() {
       .catch(error => {
         console.error('Error fetching encounters:', error);
       });
+    
+    // Fetch all Pokemon for custom team builder
+    axios.get('/api/pokemon')
+      .then(response => {
+        setAllPokemon(response.data);
+      })
+      .catch(error => {
+        console.error('Error fetching Pokemon:', error);
+      });
   }, []);
 
   useEffect(() => {
     if (selectedEncounter) {
+      // Check if custom team is selected
+      if (selectedEncounter.text === 'Custom Team') {
+        setIsCustomTeam(true);
+        setEncounterPokemon([]);
+        return;
+      }
+      
+      setIsCustomTeam(false);
+      
       // Fetch pokemon for selected encounter, passing starter if it's a rival battle
       const params = selectedEncounter.text.includes('May/Brendan') && selectedStarter
         ? `?starter=${selectedStarter.text}`
@@ -82,37 +107,72 @@ function App() {
     };
   };
 
+  const handleAddPokemon = () => {
+    if (!selectedPokemonToAdd) {
+      alert('Please select a Pokemon to add');
+      return;
+    }
+    
+    if (customTeam.length >= 6) {
+      alert('Maximum 6 Pokemon allowed in custom team');
+      return;
+    }
+    
+    setCustomTeam([...customTeam, selectedPokemonToAdd]);
+    setSelectedPokemonToAdd(null);
+  };
+  
+  const handleRemovePokemon = (index) => {
+    const newTeam = customTeam.filter((_, i) => i !== index);
+    setCustomTeam(newTeam);
+  };
+
   const handleGenerateTeam = async () => {
     if (!selectedStarter || !selectedEncounter) {
       alert('Please select both a starter and an encounter');
       return;
     }
+    
+    // Validate custom team
+    if (isCustomTeam && customTeam.length === 0) {
+      alert('Please add at least 1 Pokemon to your custom team');
+      return;
+    }
 
     setLoading(true);
     try {
-      // Parse encounter name to get simplified format
-      let encounterName = selectedEncounter.text;
-      let simplifiedEncounter;
+      let payload = {
+        starter: selectedStarter.pokedex_id
+      };
       
-      if (encounterName.includes('May/Brendan')) {
-        // Map rival encounters to rival1, rival2, etc.
-        const rivalMapping = {
-          'May/Brendan - Route 103': 'rival1',
-          'May/Brendan - Route 110': 'rival2',
-          'May/Brendan - Route 119': 'rival3',
-          'May/Brendan - Lilycove City': 'rival4',
-          'May/Brendan - Route 120 (Final)': 'rival5'
-        };
-        simplifiedEncounter = rivalMapping[encounterName] || 'rival1';
+      if (isCustomTeam) {
+        // For custom team, send 'custom' as encounter and the Pokemon IDs
+        payload.encounter = 'custom';
+        payload.custom = customTeam.map(p => parseInt(p.pokedex_id));
       } else {
-        // Extract just the trainer name (before the dash)
-        simplifiedEncounter = encounterName.split(' - ')[0];
+        // Parse encounter name to get simplified format
+        let encounterName = selectedEncounter.text;
+        let simplifiedEncounter;
+        
+        if (encounterName.includes('May/Brendan')) {
+          // Map rival encounters to rival1, rival2, etc.
+          const rivalMapping = {
+            'May/Brendan - Route 103': 'rival1',
+            'May/Brendan - Route 110': 'rival2',
+            'May/Brendan - Route 119': 'rival3',
+            'May/Brendan - Lilycove City': 'rival4',
+            'May/Brendan - Route 120 (Final)': 'rival5'
+          };
+          simplifiedEncounter = rivalMapping[encounterName] || 'rival1';
+        } else {
+          // Extract just the trainer name (before the dash)
+          simplifiedEncounter = encounterName.split(' - ')[0];
+        }
+        
+        payload.encounter = simplifiedEncounter;
       }
       
-      const response = await axios.post('/api/generate-team', {
-        starter: selectedStarter.pokedex_id,
-        encounter: simplifiedEncounter
-      });
+      const response = await axios.post('/api/generate-team', payload);
       
       // Add local sprites to all Pokemon in all teams
       const teamsWithSprites = response.data.teams.map(teamOption => ({
@@ -200,18 +260,82 @@ function App() {
                 className="generate-button"
                 renderIcon={Renew}
                 onClick={handleGenerateTeam}
-                disabled={!selectedStarter || !selectedEncounter || loading}
+                disabled={!selectedStarter || !selectedEncounter || loading || (isCustomTeam && customTeam.length === 0)}
               >
                 {loading ? 'Generating...' : 'Generate Team'}
               </Button>
             </Tile>
           </Column>
 
-          {/* Opponent Pokemon Section */}
+          {/* Opponent Pokemon Section or Custom Team Builder */}
           <Column lg={12} md={8} sm={4}>
             <Tile className="opponent-tile">
-              <h3 className="section-title">Opponent's Pokemon</h3>
-              {selectedEncounter && encounterPokemon.length > 0 ? (
+              <h3 className="section-title">
+                {isCustomTeam ? 'Build Your Custom Team' : "Opponent's Pokemon"}
+              </h3>
+              
+              {/* Custom Team Builder */}
+              {isCustomTeam ? (
+                <div className="custom-team-builder">
+                  <div className="custom-team-controls">
+                    <ComboBox
+                      id="pokemon-selector"
+                      titleText="Select Pokemon to Add"
+                      placeholder="Search and select Pokemon"
+                      items={allPokemon}
+                      itemToString={(item) => (item ? item.text : '')}
+                      selectedItem={selectedPokemonToAdd}
+                      onChange={({ selectedItem }) => setSelectedPokemonToAdd(selectedItem)}
+                      disabled={customTeam.length >= 6}
+                      shouldFilterItem={({ item, inputValue }) => {
+                        if (!inputValue) return true;
+                        return item.text.toLowerCase().includes(inputValue.toLowerCase());
+                      }}
+                    />
+                    <Button
+                      renderIcon={Add}
+                      onClick={handleAddPokemon}
+                      disabled={!selectedPokemonToAdd || customTeam.length >= 6}
+                      className="add-pokemon-button"
+                    >
+                      Add Pokemon ({customTeam.length}/6)
+                    </Button>
+                  </div>
+                  
+                  {customTeam.length > 0 ? (
+                    <div className="custom-team-list">
+                      <h4 className="custom-team-subtitle">Your Custom Team:</h4>
+                      <div className="custom-pokemon-grid">
+                        {customTeam.map((pokemon, idx) => (
+                          <div key={idx} className="custom-pokemon-card">
+                            <img
+                              src={`/sprites/pokemons/${pokemon.name.toLowerCase()}.png`}
+                              alt={pokemon.name}
+                              className="pokemon-sprite"
+                              onError={(e) => {
+                                e.target.src = `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/${pokemon.pokedex_id}.png`;
+                              }}
+                            />
+                            <div className="pokemon-number">#{pokemon.pokedex_id}</div>
+                            <h5 className="pokemon-card-name">{pokemon.name}</h5>
+                            <Button
+                              kind="danger--ghost"
+                              size="sm"
+                              renderIcon={TrashCan}
+                              onClick={() => handleRemovePokemon(idx)}
+                              className="remove-pokemon-button"
+                            >
+                              Remove
+                            </Button>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  ) : (
+                    <p className="empty-state">Add Pokemon to your custom team (1-6 Pokemon)</p>
+                  )}
+                </div>
+              ) : selectedEncounter && encounterPokemon.length > 0 ? (
                 <div className="opponent-container">
                   {/* Trainer Info Section */}
                   <div className="trainer-info">

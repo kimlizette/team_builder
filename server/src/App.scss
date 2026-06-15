@@ -501,6 +501,120 @@
   color: #1f2937 !important;
 }
 
+// Fix search input text color in dropdown
+.cds--list-box__menu-item__selected-icon {
+  fill: #1f2937;
+}
+
+.cds--text-input,
+.cds--list-box input[type="text"],
+.cds--list-box__field input {
+  color: #1f2937 !important;
+  caret-color: #1f2937 !important;
+}
+
+.cds--list-box__field input::placeholder {
+  color: #6b7280 !important;
+  opacity: 0.7;
+}
+
+// Custom Team Builder Styles
+.custom-team-builder {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  height: 100%;
+}
+
+.custom-team-controls {
+  display: flex;
+  gap: 1rem;
+  align-items: flex-end;
+  
+  .cds--dropdown {
+    flex: 1;
+  }
+  
+  .add-pokemon-button {
+    flex-shrink: 0;
+    background-color: #CBE8BA !important;
+    color: #1f2937 !important;
+    
+    &:hover:not(:disabled) {
+      background-color: #b8d9a5 !important;
+    }
+    
+    &:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+  }
+}
+
+.custom-team-list {
+  flex: 1;
+  overflow-y: auto;
+}
+
+.custom-team-subtitle {
+  font-size: 1rem;
+  font-weight: 600;
+  color: #1f2937;
+  margin-bottom: 1rem;
+}
+
+.custom-pokemon-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 1rem;
+}
+
+.custom-pokemon-card {
+  background: linear-gradient(135deg, #f9fafb 0%, #f3f4f6 100%);
+  border-radius: 8px;
+  padding: 1rem;
+  border: 2px solid #e5e7eb;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  transition: transform 0.2s, box-shadow 0.2s;
+  
+  &:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 8px 16px rgba(0, 0, 0, 0.15);
+  }
+  
+  .pokemon-sprite {
+    width: 80px;
+    height: 80px;
+    object-fit: contain;
+    margin-bottom: 0.5rem;
+    image-rendering: pixelated;
+    image-rendering: -moz-crisp-edges;
+    image-rendering: crisp-edges;
+  }
+  
+  .pokemon-number {
+    font-size: 0.75rem;
+    color: #9ca3af;
+    font-weight: 600;
+    margin-bottom: 0.25rem;
+  }
+  
+  .pokemon-card-name {
+    font-size: 0.875rem;
+    font-weight: 700;
+    color: #1f2937;
+    margin-bottom: 0.5rem;
+    text-align: center;
+  }
+  
+  .remove-pokemon-button {
+    width: 100%;
+    margin-top: 0.5rem;
+  }
+}
+
 .cds--structured-list {
   background-color: transparent;
 }

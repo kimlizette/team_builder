@@ -88,7 +88,7 @@ def run_team_generation_pipeline(
     available_pokemon_df = cleaner.filter_by_encounter(
         pokemon_df=pokemon_df, encounter_id=encounter_id, starter_id=starter_id
     )
-    opponent_team_df = get_trainer_team_details(encounter_id, trainers_data, pokemon_df)
+    opponent_team_df = get_trainer_team_details(encounter_id, trainers_data, pokemon_df, custom)
 
     log.info(f"Battling '{encounter_id}' with: {opponent_team_df}")
 

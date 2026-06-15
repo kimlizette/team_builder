@@ -20,10 +20,77 @@ const encounterData = JSON.parse(
   fs.readFileSync(path.join(__dirname, 'data', 'encounters.json'), 'utf8')
 );
 
+const hoennDexData = JSON.parse(
+  fs.readFileSync(path.join(__dirname, 'hoenn_dex.json'), 'utf8')
+);
+
 // Endpoint to get encounter data
 app.get('/api/encounters', (req, res) => {
   const encounters = Object.keys(encounterData);
+  // Add "Custom Team" option at the end
+  encounters.push('Custom Team');
   res.json(encounters);
+});
+
+// Endpoint to get all Pokemon for custom team builder
+// Pokemon Emerald Hoenn Regional Dex - 202 Pokemon (English names only)
+app.get('/api/pokemon', (req, res) => {
+  try {
+    const pokemonCsv = fs.readFileSync(path.join(__dirname, '..', '..', 'api', 'dataset', 'pokemon.csv'), 'utf8');
+    const lines = pokemonCsv.split('\n');
+    const headers = lines[0].split(',');
+    
+    const hoennDexIds = hoennDexData.hoenn_regional_dex;
+    
+    const pokemonMap = new Map(); // Use Map to avoid duplicates
+    
+    for (let i = 1; i < lines.length; i++) {
+      if (lines[i].trim()) {
+        // Parse CSV line properly handling quoted fields
+        const row = [];
+        let current = '';
+        let inQuotes = false;
+        
+        for (let char of lines[i]) {
+          if (char === '"') {
+            inQuotes = !inQuotes;
+          } else if (char === ',' && !inQuotes) {
+            row.push(current.trim());
+            current = '';
+          } else {
+            current += char;
+          }
+        }
+        row.push(current.trim()); // Add last field
+        
+        // Get name and pokedex_number from correct column indices
+        const name = row[30]; // name is at index 30
+        const pokedexNumber = row[32]; // pokedex_number is at index 32
+        
+        if (pokedexNumber && name && !name.includes('フ') && !name.includes('ジ') && hoennDexIds.includes(parseInt(pokedexNumber))) {
+          const id = parseInt(pokedexNumber);
+          // Only add if not already in map (removes duplicates)
+          if (!pokemonMap.has(id)) {
+            pokemonMap.set(id, {
+              id: pokedexNumber,
+              text: `#${pokedexNumber} - ${name}`,
+              pokedex_id: pokedexNumber,
+              name: name
+            });
+          }
+        }
+      }
+    }
+    
+    // Convert map to array and sort by pokedex number
+    const pokemon = Array.from(pokemonMap.values());
+    pokemon.sort((a, b) => parseInt(a.pokedex_id) - parseInt(b.pokedex_id));
+    
+    res.json(pokemon);
+  } catch (error) {
+    console.error('Error reading Pokemon data:', error);
+    res.status(500).json({ error: 'Failed to load Pokemon data' });
+  }
 });
 
 // Endpoint to get specific encounter pokemon
@@ -122,14 +189,21 @@ function getRivalPokemon(encounterName, userStarter) {
 }
 
 app.post('/api/generate-team', async (req, res) => {
-  const { starter, encounter } = req.body;
+  const { starter, encounter, custom } = req.body;
   
   try {
     // 1. Forward the request parameters directly to your Python FastAPI backend
-    const fastApiResponse = await axios.post('http://127.0.0.1:8000/api/generate-team', {
+    const payload = {
       starter: parseInt(starter),
       encounter: encounter
-    }, {
+    };
+    
+    // Add custom array if it exists
+    if (custom && Array.isArray(custom)) {
+      payload.custom = custom.map(id => parseInt(id));
+    }
+    
+    const fastApiResponse = await axios.post('http://127.0.0.1:8000/api/generate-team', payload, {
       headers: {'Content-Type': 'application/json'}
     })
 

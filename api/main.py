@@ -36,14 +36,16 @@ def generate_counter_teams(payload: schemas.TeamGenerationRequest):
     #  Parameters from request
     starter_id = payload.starter
     encounter_id = str(payload.encounter).lower()
+    custom_team_ids = payload.custom
     # rival = str(payload.rival) - TODO future
 
-    log.info(f"API Triggered: Starter: {starter_id} | Encounter: {encounter_id}")
+    log.info(f"API Triggered: Starter: {starter_id} | Encounter: {encounter_id} | Custom: {custom_team_ids}")
 
     try:
         response_data = poke_service.run_team_generation_pipeline(
             starter_id=starter_id,
             encounter_id=encounter_id,
+            custom=custom_team_ids,
             # rival_id  - TODO future,
         )
         return response_data
