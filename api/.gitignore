@@ -182,5 +182,7 @@ cython_debug/
 
 # Ignore files inside output
 output/*
+model/model_dataset/*
+model/model_output/*
 
 *.ipynb
