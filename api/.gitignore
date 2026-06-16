@@ -180,9 +180,7 @@ cython_debug/
 .cursorignore
 .cursorindexingignore
 
-# Ignore files inside output
-output/*
-model/model_dataset/*
-model/model_output/*
+# Ignore files inside storage/
+storage/*
 
 *.ipynb

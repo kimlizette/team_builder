@@ -1,0 +1,66 @@
+# python -m offline.offline_pipeline
+import logging
+
+from src.data_collection import PokemonDataScraper
+from src.data_cleaning import PokemonDataCleaner
+from src.feature_engineering import PokemonFeatureEngineer
+
+from offline.synthetic_data import PokemonMatchupGenerator
+from offline.train_nn import PokemonNNTrainer
+
+logging.basicConfig(level=logging.INFO)
+log = logging.getLogger(__name__)
+
+
+def build_everything_offline():
+    scraper = PokemonDataScraper()
+    cleaner = PokemonDataCleaner("pokemon.csv")
+
+    # Step 1: Collecting Data
+    log.info("Collecting data")
+    trainers_raw = scraper.scrape_trainers()
+    items_table, berries_table = scraper.scrape_items_and_berries()
+    abilities_raw = scraper.scrape_abilities()[0]
+
+    # Step 2: Data Cleaning & Preprocessing
+    log.info("Data cleaning")
+    trainers_data = cleaner.clean_trainers_and_held_items(trainers_raw)
+    items_df = cleaner.clean_items(items_table)
+    berries_df = cleaner.clean_berries(berries_table)
+    abilities_df = cleaner.clean_abilities(abilities_raw)
+    pokemon_df = cleaner.clean_pokemon(abilities_df)
+
+    cleaner.save_cleaned_datasets(
+        pokemon_df, items_df, berries_df, abilities_df, trainers_data
+    )
+
+    # Step 3: Feature Engineering
+    log.info("Feature engineering")
+    engineer = PokemonFeatureEngineer(abilities_df, items_df, berries_df)
+    ability_vect, item_vect, berry_vect = engineer.build_text_features()
+    types_encoded = engineer.encode_pokemon_types(pokemon_df)
+
+    engineer.save_engineered_datasets(
+        ability_vect, item_vect, berry_vect, types_encoded, pokemon_df
+    )
+
+    # Step 4: Run Synthetic Generation
+    log.info("Generating synthetic matchup datasets")
+    generator = PokemonMatchupGenerator()
+    generator.generate_dataset(
+        master_file="master.csv",
+        num_samples=100000,
+    )
+
+    # Step 5. Train Neural Network
+    log.info("Training Neural Network")
+    trainer = PokemonNNTrainer()
+    X_train, X_val, y_train, y_val = trainer.load_and_preprocess_data()
+    trainer.train(X_train, X_val, y_train, y_val, epochs=40, batch_size=128)
+    trainer.plot_learning_curves()
+
+    log.info("Offline build pipeline fully executed.")
+
+
+if __name__ == "__main__":
+    build_everything_offline()

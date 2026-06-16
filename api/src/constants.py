@@ -1,3 +1,24 @@
+STATS_COLS = ["hp", "attack", "defense", "sp_attack", "sp_defense", "speed"]
+TYPE_COLS = [
+    "water",
+    "psychic",
+    "normal",
+    "ground",
+    "grass",
+    "flying",
+    "rock",
+    "poison",
+    "bug",
+    "electric",
+    "steel",
+    "dark",
+    "fighting",
+    "fire",
+    "dragon",
+    "ice",
+    "ghost",
+]
+
 # Generation III Pokemon, source: https://pokemondb.net/pokedex/game/ruby-sapphire-emerald
 GEN3_FILTER: list[int] = [
     25,  # Pikachu
