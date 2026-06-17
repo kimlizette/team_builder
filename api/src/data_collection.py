@@ -2,7 +2,7 @@ import logging
 import requests
 from bs4 import BeautifulSoup
 
-logging.basicConfig(level=logging.DEBUG)
+logging.basicConfig(level=logging.INFO)
 log: logging.Logger = logging.getLogger(__name__)
 
 

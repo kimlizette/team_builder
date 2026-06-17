@@ -1,45 +1,16 @@
 import ast
 import re
 import pandas as pd
-from pathlib import Path
 import logging
-import fastapi
-import src.constants as constants
+from src import constants, helper
 
-logging.basicConfig(level=logging.DEBUG)
+logging.basicConfig(level=logging.INFO)
 log: logging.Logger = logging.getLogger(__name__)
 
 
 class PokemonDataCleaner:
-    def __init__(self, raw_pokemon_csv_path: Path):
-        self.raw_pokemon_path: Path = raw_pokemon_csv_path
-        self.output_dir = Path("output")
-        try:
-            if not self.raw_pokemon_path.exists():
-                raise FileNotFoundError
-            if not self.raw_pokemon_path.is_file():
-                raise IsADirectoryError("Path is a directory, not a file.")
-
-        except FileNotFoundError:
-            log.error(
-                f"Missing required data asset: '{self.raw_pokemon_path.resolve()}'"
-            )
-            raise fastapi.HTTPException(
-                status_code=500, detail=f"Data asset missing: {self.raw_pokemon_path}"
-            )
-        except IsADirectoryError as dir_err:
-            log.error(f"Invalid file type configuration: {dir_err}")
-            raise fastapi.HTTPException(
-                status_code=500,
-                detail="Invalid target dataset path configuration format.",
-            )
-        except PermissionError:
-            log.error(
-                f"Missing systemic file read authorizations layer permissions: '{self.raw_pokemon_path}'"
-            )
-            raise fastapi.HTTPException(
-                status_code=500, detail="Permissions error checking input files."
-            )
+    def __init__(self, pokemon_file: str):
+        self.pokemon_file = pokemon_file
 
     @staticmethod
     def normalise_text(column: str, df: pd.DataFrame) -> pd.Series:
@@ -50,41 +21,6 @@ class PokemonDataCleaner:
             .str.replace(".", "", regex=False)
             .str.strip()
         )
-
-    def clean_pokemon_base_dataset(self):
-        pokemon_df = pd.read_csv(self.raw_pokemon_path)
-
-        pokemon_df = pokemon_df[
-            (pokemon_df["generation"] == 3)
-            | (pokemon_df["pokedex_number"].isin(constants.GEN3_FILTER))
-        ]
-        pokemon_df = pokemon_df.reset_index(drop=True)
-
-        # Flag Unobtainable Pokémon
-        pokemon_df["obtainable"] = True
-
-        pokemon_df.loc[
-            pokemon_df["pokedex_number"].isin(constants.UNOBTAINABLE_IDS), "obtainable"
-        ] = False
-
-        # Normalise text columns
-        pokemon_df["name"] = self.normalise_text("name", pokemon_df)
-        pokemon_df["abilities"] = self.normalise_text("abilities", pokemon_df)
-        pokemon_df["type1"] = self.normalise_text("type1", pokemon_df)
-        pokemon_df["type2"] = self.normalise_text("type2", pokemon_df)
-
-        # Clean Fairy Pokémon
-        pokemon_df.loc[pokemon_df["type2"] == "fairy", "type2"] = None
-
-        # Clean identical Type 2 column
-        pokemon_df.loc[
-            pokemon_df["type1"] == pokemon_df["type2"],
-            "type2",
-        ] = None
-
-        # Order columns
-        new_order = constants.NEW_COLUMN_ORDER
-        return pokemon_df[new_order]
 
     def clean_trainers_and_held_items(self, raw_trainers: list) -> list:
         trainers_data: list[dict] = []
@@ -216,7 +152,46 @@ class PokemonDataCleaner:
             .reset_index(drop=True)
         )
 
-    def filter_generation_abilities(
+    def clean_pokemon(self, abilities_df: pd.DataFrame) -> pd.DataFrame:
+        pokemon_df = self._clean_pokemon_base_dataset()
+        return self._filter_generation_abilities(pokemon_df, abilities_df)
+
+    def _clean_pokemon_base_dataset(self):
+        pokemon_df: pd.DataFrame = helper.csv_to_df(self.pokemon_file)
+
+        pokemon_df = pokemon_df[
+            (pokemon_df["generation"] == 3)
+            | (pokemon_df["pokedex_number"].isin(constants.GEN3_FILTER))
+        ]
+        pokemon_df = pokemon_df.reset_index(drop=True)
+
+        # Flag Unobtainable Pokémon
+        pokemon_df["obtainable"] = True
+
+        pokemon_df.loc[
+            pokemon_df["pokedex_number"].isin(constants.UNOBTAINABLE_IDS), "obtainable"
+        ] = False
+
+        # Normalise text columns
+        pokemon_df["name"] = self.normalise_text("name", pokemon_df)
+        pokemon_df["abilities"] = self.normalise_text("abilities", pokemon_df)
+        pokemon_df["type1"] = self.normalise_text("type1", pokemon_df)
+        pokemon_df["type2"] = self.normalise_text("type2", pokemon_df)
+
+        # Clean Fairy Pokémon
+        pokemon_df.loc[pokemon_df["type2"] == "fairy", "type2"] = None
+
+        # Clean identical Type 2 column
+        pokemon_df.loc[
+            pokemon_df["type1"] == pokemon_df["type2"],
+            "type2",
+        ] = None
+
+        # Order columns
+        new_order = constants.NEW_COLUMN_ORDER
+        return pokemon_df[new_order]
+
+    def _filter_generation_abilities(
         self, pokemon_df: pd.DataFrame, abilities_df: pd.DataFrame
     ) -> pd.DataFrame:
         pokemon_df["abilities"] = pokemon_df["abilities"].astype(object)
@@ -297,9 +272,15 @@ class PokemonDataCleaner:
         return filtered_df
 
     def save_cleaned_datasets(
-        self, pokemon, items, berries, abilities
-    ):  # TODO - remove
-        pokemon.to_csv(self.output_dir / "pokemon_clean.csv", index=False)
-        items.to_csv(self.output_dir / "items_clean.csv", index=False)
-        berries.to_csv(self.output_dir / "berries_clean.csv", index=False)
-        abilities.to_csv(self.output_dir / "abilities_clean.csv", index=False)
+        self,
+        pokemon: pd.DataFrame,
+        items: pd.DataFrame,
+        berries: pd.DataFrame,
+        abilities: pd.DataFrame,
+        trainers: list,
+    ):
+        helper.df_to_csv(pokemon, "pokemon_clean")
+        helper.df_to_csv(items, "items_clean")
+        helper.df_to_csv(berries, "berries_clean")
+        helper.df_to_csv(abilities, "abilities_clean")
+        helper.dict_to_json(trainers, "trainers_clean")

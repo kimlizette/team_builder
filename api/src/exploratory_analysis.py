@@ -5,7 +5,7 @@ import pandas as pd
 import seaborn as sns
 from wordcloud import WordCloud
 
-logging.basicConfig(level=logging.DEBUG)
+logging.basicConfig(level=logging.INFO)
 log: logging.Logger = logging.getLogger(__name__)
 
 

@@ -1,8 +1,7 @@
 import numpy as np
 import pandas as pd
-from pathlib import Path
 import logging
-from src import constants
+from src import constants, helper
 
 logging.basicConfig(level=logging.INFO)
 log = logging.getLogger(__name__)
@@ -10,10 +9,9 @@ log = logging.getLogger(__name__)
 
 class PokemonMatchupGenerator:
     def __init__(self):
-        self.storage_dir = Path("storage")
         self.type_matrix = self._build_generation_3_type_matrix()
-        self.X_out_file = self.storage_dir / "X_offline_train.npy"
-        self.y_out_file = self.storage_dir / "y_offline_train.npy"
+        self.X_out_file = "X_offline_train"
+        self.y_out_file = "y_offline_train"
 
     def _build_generation_3_type_matrix(self) -> np.ndarray:
         num_types = len(constants.TYPE_COLS)
@@ -84,7 +82,7 @@ class PokemonMatchupGenerator:
         master_file: str,
         num_samples: int = 100000,
     ):
-        master_df = pd.read_csv(self.storage_dir / master_file)
+        master_df: pd.DataFrame = helper.csv_to_df(master_file)
         X_data, y_data = [], []
 
         master_df.columns = master_df.columns.astype(str)
@@ -151,6 +149,5 @@ class PokemonMatchupGenerator:
             X_data.append(combined_row)
             y_data.append(y_advantage)
 
-        np.save(self.X_out_file, np.array(X_data))
-        np.save(self.y_out_file, np.array(y_data))
-        log.info(f"Matchup dataset arrays successfully saved to: {self.storage_dir}")
+        helper.save_np(self.X_out_file, X_data)
+        helper.save_np(self.y_out_file, y_data)

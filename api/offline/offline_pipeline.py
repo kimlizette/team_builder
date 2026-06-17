@@ -1,5 +1,6 @@
-# python -m offline.offline_pipeline
+# python -m offline.offline_pipeline --sanity-check[optional]
 import logging
+import argparse
 
 from src.data_collection import PokemonDataScraper
 from src.data_cleaning import PokemonDataCleaner
@@ -8,14 +9,29 @@ from src.exploratory_analysis import PokemonExploratoryAnalyzer
 
 from offline.synthetic_data import PokemonMatchupGenerator
 from offline.train_nn import PokemonNNTrainer
+from offline.sanity_check import PipelineSanityChecker
 
 logging.basicConfig(level=logging.INFO)
 log = logging.getLogger(__name__)
 
 
-def build_everything_offline():
+def run_offline():
+    parser = argparse.ArgumentParser(description="Pokémon Emerald Team Builder Offline")
+    parser.add_argument(
+        "--sanity-check",
+        action="store_true",
+        help="Skips rebuilding everything and quickly evaluates",
+    )
+    args = parser.parse_args()
+
+    if args.sanity_check:
+        log.info("Running Sanity Check")
+        checker = PipelineSanityChecker()
+        checker.run_validation()
+        return
+
     scraper = PokemonDataScraper()
-    cleaner = PokemonDataCleaner("pokemon.csv")
+    cleaner = PokemonDataCleaner("pokemon")
 
     # Step 1: Collecting Data
     log.info("Collecting data")
@@ -35,7 +51,7 @@ def build_everything_offline():
         pokemon_df, items_df, berries_df, abilities_df, trainers_data
     )
 
-    # Step 4: EDA
+    # Step 3: EDA
     eda = PokemonExploratoryAnalyzer()
     eda.plot_type_distribution(pokemon_df)
     eda.plot_stat_correlations(pokemon_df)
@@ -43,7 +59,7 @@ def build_everything_offline():
     eda.generate_description_wordcloud(berries_df, "Berries")
     eda.generate_description_wordcloud(abilities_df, "Abilities")
 
-    # Step 3: Feature Engineering
+    # Step 4: Feature Engineering
     log.info("Feature engineering")
     engineer = PokemonFeatureEngineer(abilities_df, items_df, berries_df)
     ability_vect, item_vect, berry_vect = engineer.build_text_features()
@@ -53,15 +69,15 @@ def build_everything_offline():
         ability_vect, item_vect, berry_vect, types_encoded, pokemon_df
     )
 
-    # Step 4: Run Synthetic Generation
+    # Step 5: Run Synthetic Generation
     log.info("Generating synthetic matchup datasets")
     generator = PokemonMatchupGenerator()
     generator.generate_dataset(
-        master_file="master.csv",
+        master_file="master",
         num_samples=100000,
     )
 
-    # Step 5. Train Neural Network
+    # Step 6. Train Neural Network
     log.info("Training Neural Network")
     trainer = PokemonNNTrainer()
     X_train, X_val, y_train, y_val = trainer.load_and_preprocess_data()
@@ -72,4 +88,4 @@ def build_everything_offline():
 
 
 if __name__ == "__main__":
-    build_everything_offline()
+    run_offline()

@@ -1,35 +1,59 @@
-import numpy as np
-import tensorflow as tf
-import joblib
+import logging
 from pathlib import Path
+import numpy as np
+import joblib
+import tensorflow as tf
 
-data_folder = Path("model_output")
+from src import constants
 
-# Load your trained runtime modules
-model = tf.keras.models.load_model(
-    data_folder / "pokemon_matchup_evaluator.h5", compile=False
-)
-scaler = joblib.load(data_folder / "stat_scaler.pkl")
+logging.basicConfig(level=logging.INFO)
+log = logging.getLogger(__name__)
 
-# 1. Define real baseline stats [hp, attack, defense, sp_attack, sp_defense, speed]
-blastoise_stats = np.array([[79, 83, 100, 85, 105, 78]])
-charizard_stats = np.array([[78, 84, 78, 109, 85, 100]])
 
-# 2. Normalize the stats using the exact training weights
-scaled_p1_stats = scaler.transform(blastoise_stats)
-scaled_p2_stats = scaler.transform(charizard_stats)
+class PipelineSanityChecker:
+    def __init__(self):
+        self.storage_dir = Path("storage")
 
-# 3. Initialize your 46-column vector input row
-input_vector = np.zeros((1, 46))
+    def run_validation(self) -> float:
+        log.info("Initialising model sanity check deployment")
 
-# Inject the normalized stats back into their respective slots
-input_vector[0, 0:6] = scaled_p1_stats
-input_vector[0, 23:29] = scaled_p2_stats
+        model_path = self.storage_dir / "matchup_evaluator.h5"
+        scaler_path = self.storage_dir / "stat_scaler.pkl"
 
-# 4. Turn on the exact type flags using the correct layout offsets
-input_vector[0, 6] = 1.0  # Player 1: Water (6 + 0)
-input_vector[0, 42] = 1.0  # Player 2: Fire (29 + 13)
+        if not model_path.exists() or not scaler_path.exists():
+            log.error(
+                "Sanity check aborted: Missing trained model or scaler weights in storage."
+            )
+            raise FileNotFoundError("Run the full training pipeline before validating.")
 
-# 5. Execute evaluation pass
-score = model.predict(input_vector)[0][0]
-print(f"Realistic Predicted Win Probability (Water vs Fire): {score:.2%}")
+        # Load weights without compiling
+        model = tf.keras.models.load_model(model_path, compile=False)
+        scaler = joblib.load(scaler_path)
+
+        # 1. Real baseline stats [hp, attack, defense, sp_attack, sp_defense, speed]
+        blastoise_stats = np.array([[79, 83, 100, 85, 105, 78]])
+        charizard_stats = np.array([[78, 84, 78, 109, 85, 100]])
+
+        # 2. Scale stats using the training metrics weights
+        scaled_p1_stats = scaler.transform(blastoise_stats)
+        scaled_p2_stats = scaler.transform(charizard_stats)
+
+        # 3. Assemble the 46-dimensional input row
+        input_vector = np.zeros((1, 46))
+        input_vector[0, 0:6] = scaled_p1_stats
+        input_vector[0, 23:29] = scaled_p2_stats
+
+        # 4. Turn on type one-hot vectors using constants alignment offsets
+        # Water is index 0 in TYPE_COLS (Global offset = 6)
+        water_idx = 6 + constants.TYPE_COLS.index("water")
+        # Fire is index 13 in TYPE_COLS (Global enemy offset = 29)
+        fire_idx = 29 + constants.TYPE_COLS.index("fire")
+
+        input_vector[0, water_idx] = 1.0
+        input_vector[0, fire_idx] = 1.0
+
+        # 5. Predict
+        score = model.predict(input_vector, verbose=0)[0][0]
+        print(f" Water vs Fire Win Probability: {score:.2%}")
+
+        return score

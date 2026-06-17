@@ -1,6 +1,7 @@
 import pandas as pd
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.preprocessing import OneHotEncoder
+from src import constants, helper
 
 
 class PokemonFeatureEngineer:
@@ -30,8 +31,7 @@ class PokemonFeatureEngineer:
         return ability_features, item_features, berry_features
 
     def encode_pokemon_types(self, pokemon_df: pd.DataFrame) -> pd.DataFrame:
-        unique_types = pokemon_df["type1"].dropna().unique()
-        categories = [list(unique_types)]
+        categories = [list(constants.TYPE_COLS)]
 
         encoder_t1 = OneHotEncoder(
             categories=categories, sparse_output=False, handle_unknown="ignore"
@@ -50,8 +50,34 @@ class PokemonFeatureEngineer:
         # Structure into a clean DataFrame using your type categories
         type_features_df = pd.DataFrame(
             combined_type_matrix,
-            columns=[f"type_{t}" for t in unique_types],
+            columns=[f"{t}" for t in constants.TYPE_COLS],
             index=pokemon_df["name"],
         )
 
         return type_features_df
+
+    def save_engineered_datasets(
+        self,
+        abilities: pd.DataFrame,
+        items: pd.DataFrame,
+        berries: pd.DataFrame,
+        types: pd.DataFrame,
+        pokemon_df: pd.DataFrame,
+    ):
+        helper.df_to_csv(abilities, "abilities_vect")
+        helper.df_to_csv(items, "items_vect")
+        helper.df_to_csv(berries, "berries_vect")
+        helper.df_to_csv(types, "types_encoded")
+
+        self._save_master_csv(pokemon_df, types)
+
+    def _save_master_csv(self, pokemon_df: pd.DataFrame, types_df: pd.DataFrame):
+        identifier_columns = ["pokedex_number", "name"]
+
+        stats_only_df = pokemon_df[identifier_columns + constants.STATS_COLS]
+
+        stats_only_clean = stats_only_df.reset_index(drop=True)
+        types_clean = types_df.reset_index(drop=True)
+
+        stats_and_types_df = pd.concat([stats_only_clean, types_clean], axis=1)
+        helper.df_to_csv(stats_and_types_df, "master")
