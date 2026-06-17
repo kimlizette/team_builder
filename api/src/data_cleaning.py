@@ -224,18 +224,12 @@ class PokemonDataCleaner:
     def filter_by_encounter(
         self, pokemon_df: pd.DataFrame, encounter_id: str | None, starter_id: int | None
     ) -> pd.DataFrame:
-        """
-        Dynamically filters the Pokemon DataFrame based on game progression milestones
-        and strictly limits starter lines to the user's chosen choice.
-        """
-        # Step 1: Handle Milestone Progression Filtering
         if not encounter_id:
             log.info(
                 "No specific encounter provided. Defaulting to full pool milestone context."
             )
             filtered_df = pokemon_df.copy()
         else:
-            # Force conversion to lowercase to align directly with your lowercase dictionary keys
             encounter_key = encounter_id.strip().lower()
 
             if encounter_key not in constants.CATCHABLE_MILESTONES:
@@ -244,13 +238,11 @@ class PokemonDataCleaner:
                 )
                 filtered_df = pokemon_df.copy()
             else:
-                # Due to the CHRONOLOGICAL_ORDER loop script, this list safely holds all historical IDs!
                 allowed_ids = constants.CATCHABLE_MILESTONES[encounter_key]
                 filtered_df = pokemon_df[
                     pokemon_df["pokedex_number"].isin(allowed_ids)
                 ].copy()
 
-        # Step 2: Handle Starter Selection Isolation
         if starter_id in constants.STARTERS:
             all_starter_groups = constants.STARTERS.keys()
             omitted_ids = []
@@ -260,7 +252,6 @@ class PokemonDataCleaner:
                     # Collect the unselected starter tracks to throw them out
                     omitted_ids.extend(constants.STARTERS[s_key])
 
-            # Strip the other two starters and their evolutions out completely
             filtered_df = filtered_df[
                 ~filtered_df["pokedex_number"].isin(omitted_ids)
             ].copy()

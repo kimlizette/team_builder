@@ -3,11 +3,22 @@ import logging
 import fastapi
 from fastapi.middleware.cors import CORSMiddleware
 import uvicorn
+from pathlib import Path
+from tensorflow.keras.models import load_model
+import joblib
 
 from src import schemas, poke_service
 
-logging.basicConfig(level=logging.DEBUG)
+logging.basicConfig(level=logging.INFO)
 log: logging.Logger = logging.getLogger(__name__)
+
+ai_assets_path: Path = Path("storage")
+
+# AI Assets
+log.debug("Loading AI assets")
+model = load_model(ai_assets_path / "matchup_evaluator.h5", compile=False)
+scaler = joblib.load(ai_assets_path / "stat_scaler.pkl")
+
 
 # FastAPI App Instance
 app = fastapi.FastAPI(
@@ -59,5 +70,6 @@ def generate_counter_teams(payload: schemas.TeamGenerationRequest):
 
 
 if __name__ == "__main__":
-    # http://localhost:8000
-    uvicorn.run("main:app", host="localhost", port=8000, reload=True)
+    uvicorn.run(
+        "main:app", host="localhost", port=8000, reload=True
+    )  # http://localhost:8000
