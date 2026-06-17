@@ -82,7 +82,7 @@ class PokemonMatchupGenerator:
     def generate_dataset(
         self,
         master_file: str,
-        num_samples : int = 100000,
+        num_samples: int = 100000,
     ):
         master_df = pd.read_csv(self.storage_dir / master_file)
         X_data, y_data = [], []
@@ -91,7 +91,7 @@ class PokemonMatchupGenerator:
 
         all_stats = master_df[constants.STATS_COLS].values.astype(float)
         all_types = master_df[constants.TYPE_COLS].values.astype(float)
-        
+
         speed_index = constants.STATS_COLS.index("speed")
         attack_index = constants.STATS_COLS.index("attack")
         sp_attack_index = constants.STATS_COLS.index("sp_attack")
@@ -108,7 +108,7 @@ class PokemonMatchupGenerator:
             # 2. Grab the pre-extracted numpy arrays directly (Super fast, no KeyError possible!)
             p1_stats = all_stats[idx1]
             p1_types = all_types[idx1]
-            
+
             p2_stats = all_stats[idx2]
             p2_types = all_types[idx2]
 
@@ -133,15 +133,21 @@ class PokemonMatchupGenerator:
             type_edge = p1_modifier - p2_modifier
 
             # 3. Base Stat Differential Edge
-            p1_dmg = (p1_stats[attack_index] + p1_stats[sp_attack_index]) - (p2_stats[defense_index] + p2_stats[sp_defense_index])
-            p2_dmg = (p2_stats[attack_index] + p2_stats[sp_attack_index]) - (p1_stats[defense_index] + p1_stats[sp_defense_index])
+            p1_dmg = (p1_stats[attack_index] + p1_stats[sp_attack_index]) - (
+                p2_stats[defense_index] + p2_stats[sp_defense_index]
+            )
+            p2_dmg = (p2_stats[attack_index] + p2_stats[sp_attack_index]) - (
+                p1_stats[defense_index] + p1_stats[sp_defense_index]
+            )
             stat_edge = (p1_dmg - p2_dmg) * 0.005
 
             # Calculate final advantage using a Sigmoid function
             total_raw_score = speed_diff + (type_edge * 1.5) + stat_edge
             y_advantage = 1 / (1 + np.exp(-total_raw_score))
 
-            combined_row = np.array([*p1_stats, *p1_types, *p2_stats, *p2_types], dtype=float)
+            combined_row = np.array(
+                [*p1_stats, *p1_types, *p2_stats, *p2_types], dtype=float
+            )
             X_data.append(combined_row)
             y_data.append(y_advantage)
 

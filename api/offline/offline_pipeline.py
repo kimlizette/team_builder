@@ -4,6 +4,7 @@ import logging
 from src.data_collection import PokemonDataScraper
 from src.data_cleaning import PokemonDataCleaner
 from src.feature_engineering import PokemonFeatureEngineer
+from src.exploratory_analysis import PokemonExploratoryAnalyzer
 
 from offline.synthetic_data import PokemonMatchupGenerator
 from offline.train_nn import PokemonNNTrainer
@@ -33,6 +34,14 @@ def build_everything_offline():
     cleaner.save_cleaned_datasets(
         pokemon_df, items_df, berries_df, abilities_df, trainers_data
     )
+
+    # Step 4: EDA
+    eda = PokemonExploratoryAnalyzer()
+    eda.plot_type_distribution(pokemon_df)
+    eda.plot_stat_correlations(pokemon_df)
+    eda.generate_description_wordcloud(items_df, "Items")
+    eda.generate_description_wordcloud(berries_df, "Berries")
+    eda.generate_description_wordcloud(abilities_df, "Abilities")
 
     # Step 3: Feature Engineering
     log.info("Feature engineering")

@@ -13,7 +13,7 @@ class PokemonExploratoryAnalyzer:
     def __init__(self, color_primary="#4A90E2", color_secondary="#B9EDAE"):
         self.color_primary = color_primary
         self.color_secondary = color_secondary
-        self.output_dir = Path("output")
+        self.storage_dir = Path("storage")
         sns.set_theme(style="whitegrid")
 
     def plot_type_distribution(self, pokemon_df):
@@ -57,7 +57,7 @@ class PokemonExploratoryAnalyzer:
 
         ax.grid(axis="y", linestyle="--", alpha=0.3)
         plt.tight_layout()
-        plt.savefig(self.output_dir / "type_distribution.png", dpi=300)
+        plt.savefig(self.storage_dir / "type_distribution.png", dpi=300)
         plt.close()
 
     def plot_stat_correlations(self, pokemon_df: pd.DataFrame):
@@ -95,13 +95,12 @@ class PokemonExploratoryAnalyzer:
             fontsize=14,
         )
         plt.tight_layout()
-        plt.savefig(self.output_dir / "stat_correlations.png", dpi=300)
+        plt.savefig(self.storage_dir / "stat_correlations.png", dpi=300)
         plt.close()
 
     def generate_description_wordcloud(
         self, text_df: pd.DataFrame, title_context: str = "Dataset Items"
     ):
-        """Generates a text parsing WordCloud map reflecting text patterns in descriptions."""
         log.debug(f"Generating WordCloud visual for {title_context} Descriptions")
         if "description" not in text_df.columns or text_df.empty:
             log.warning(f"Insufficient text for {title_context}. Skipping WordCloud.")
@@ -126,5 +125,5 @@ class PokemonExploratoryAnalyzer:
         )
         plt.tight_layout()
         filename = f"wordcloud_{title_context.lower()}.png"
-        plt.savefig(self.output_dir / filename, dpi=300)
+        plt.savefig(self.storage_dir / filename, dpi=300)
         plt.close()
