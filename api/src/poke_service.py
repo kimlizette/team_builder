@@ -103,11 +103,10 @@ def get_trainer_team_details(
 def filter_by_encounter(
     pokemon_df: pd.DataFrame, encounter_id: str, starter_id: int
 ) -> pd.DataFrame:
-    if not encounter_id:
-        log.info(
-            "No specific encounter provided. Defaulting to full pool milestone context."
-        )
+    if encounter_id == "custom":
+        log.info("Custom encounter provided. Defaulting to full pool milestone context")
         filtered_df = pokemon_df.copy()
+
     else:
         encounter_key = encounter_id.strip().lower()
 
@@ -122,23 +121,21 @@ def filter_by_encounter(
                 pokemon_df["pokedex_number"].isin(allowed_ids)
             ].copy()
 
+    # Consider only starter and its evolutions
     if starter_id in constants.STARTERS:
         all_starter_groups = constants.STARTERS.keys()
         omitted_ids = []
 
         for s_key in all_starter_groups:
             if s_key != starter_id:
-                # Collect the unselected starter tracks to throw them out
                 omitted_ids.extend(constants.STARTERS[s_key])
 
         filtered_df = filtered_df[
             ~filtered_df["pokedex_number"].isin(omitted_ids)
         ].copy()
-        log.info(
-            f"Isolated starter family '{starter_id}'. Dropped unselected lines: {omitted_ids}"
-        )
+        log.info(f"Dropping {omitted_ids} pokemon_ids")
 
-    log.info(f"Final filtered candidate pool contains {len(filtered_df)} records.")
+    log.info(f"Available Pokemon pool contains {len(filtered_df)} records")
     return filtered_df
 
 
