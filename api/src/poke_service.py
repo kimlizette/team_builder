@@ -1,3 +1,4 @@
+# python -m src.poke_service
 import logging
 import pandas as pd
 
@@ -11,22 +12,42 @@ def get_trainer_team_details(
     trainer_name: str,
     trainer_teams_list: list,
     pokemon_df: pd.DataFrame,
+    starter_id: int,
     custom_team_ids: list[int] | None = None,
 ) -> pd.DataFrame:
     target_name = str(trainer_name).strip().lower()
 
-    # 1. Parse and isolate the raw team array list based on the path flag
+    # Custom
     if target_name == "custom":
         if not custom_team_ids:
             log.error(
-                "Trainer name set to 'custom' but no custom_team_ids list was provided."
+                "Trainer name set to 'custom' but no custom_team_ids list was provided"
             )
             raise ValueError(
-                "A list of Pokedex IDs must be supplied when requesting a 'custom' team."
+                "A list of Pokedex IDs must be supplied when requesting a 'custom' team"
             )
-
-        # Build blueprint to match format: [{"pokedex_id": 74}, {"pokedex_id": 74}]
         pokemon_team_list = [{"pokedex_id": int(pid)} for pid in custom_team_ids]
+
+    # May / Brandon
+    elif "rival" in target_name:
+        trainer_data = None
+        for item in constants.RIVALS:
+            if item.get("trainer_name", "").strip().lower() == target_name:
+                trainer_data = item
+                break
+
+        if not trainer_data:
+            log.error(f"Failed to find data for: '{trainer_name}'")
+            raise ValueError(f"'{trainer_name}' data not found")
+
+        pokemon_team_list = [
+            slot
+            for slot in trainer_data["pokemon_team"]
+            if slot.get("player_starter_dependency") == starter_id
+        ]
+        log.info(f"Rival team sorted for for starter: {starter_id}")
+
+    # Gym Leaders / Elite Four / Champion
     else:
         trainer_data = None
         for item in trainer_teams_list:
@@ -42,8 +63,7 @@ def get_trainer_team_details(
 
         pokemon_team_list = trainer_data["pokemon_team"]
 
-    # 2. FIX FOR DUPLICATES: Map stats row-by-row explicitly
-    # Ensure pokemon_df is indexed by pokedex_number for high-speed tracking lookups
+    # Merge trainers team with pokemon_df
     indexed_pokemon = (
         pokemon_df.set_index("pokedex_number", drop=False)
         if "pokedex_number" in pokemon_df.columns
@@ -55,29 +75,24 @@ def get_trainer_team_details(
         pid = slot.get("pokedex_id")
 
         if pid not in indexed_pokemon.index:
-            log.warning(
-                f"Pokedex ID {pid} not found in master pokemon database. Skipping slot."
-            )
+            log.warning(f"Pokedex ID {pid} missing in pokedex_df")
             continue
 
-        # Extract a completely fresh copy of the master stats for this single slot row
         pokemon_stats = indexed_pokemon.loc[pid].copy()
 
-        # Convert Series to dict if it pulled a single row cleanly
         if isinstance(pokemon_stats, pd.DataFrame):
-            # Fallback if your master dataframe has duplicate rows for the same pokedex number
             pokemon_stats = pokemon_stats.iloc[0]
 
         row_dict = pokemon_stats.to_dict()
 
-        # Merge the structural blueprint specifications (level, held items) directly into the row dict
         row_dict.update(slot)
         team_rows.append(row_dict)
 
-    # 3. Create the final dynamic DataFrame from our explicit rows array
     result_df = pd.DataFrame(team_rows)
 
-    # Keep operational columns neatly at the front line
+    if result_df.empty:
+        return pd.DataFrame(columns=["pokedex_id", "pokemon_lvl", "held_item"])
+
     front_cols = ["pokedex_id", "pokemon_lvl", "held_item"]
     front_cols = [col for col in front_cols if col in result_df.columns]
     other_cols = [col for col in result_df.columns if col not in front_cols]
@@ -86,7 +101,7 @@ def get_trainer_team_details(
 
 
 def filter_by_encounter(
-    pokemon_df: pd.DataFrame, encounter_id: str | None, starter_id: int | None
+    pokemon_df: pd.DataFrame, encounter_id: str, starter_id: int
 ) -> pd.DataFrame:
     if not encounter_id:
         log.info(
@@ -134,10 +149,14 @@ def run_team_generation_pipeline(
     trainers_data = helper.json_to_dict("trainers_clean")
     available_pokemon_df = filter_by_encounter(pokemon_df, encounter_id, starter_id)
     opponent_team_df = get_trainer_team_details(
-        encounter_id, trainers_data, pokemon_df, custom
+        encounter_id, trainers_data, pokemon_df, starter_id, custom
     )
 
-    log.info(f"Battling '{encounter_id}' with: {opponent_team_df}")
+    log.info(f"Battling '{encounter_id}' with: {opponent_team_df['name'].tolist()}")
+
+    # 2. Extract active IDs array components
+    enemy_team_ids = opponent_team_df["pokedex_id"].tolist()
+    available_pool_ids = available_pokemon_df["pokedex_number"].tolist()
 
     log.info("Creating counter team")
 
@@ -244,3 +263,6 @@ def run_team_generation_pipeline(
         ],
     }
     return mock_response
+
+
+# run_team_generation_pipeline(252, "roxanne")

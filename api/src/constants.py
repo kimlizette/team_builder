@@ -115,56 +115,234 @@ RIVALS = [
     {
         "trainer_name": "rival1",
         "pokemon_team": [
-            {"pokedex_id": 252, "pokemon_lvl": 5},
-            {"pokedex_id": 255, "pokemon_lvl": 5},
-            {"pokedex_id": 258, "pokemon_lvl": 5},
+            {
+                "pokedex_id": 255,
+                "pokemon_lvl": 5,
+                "player_starter_dependency": 252,
+            },  # Torchic if player has Treecko
+            {
+                "pokedex_id": 258,
+                "pokemon_lvl": 5,
+                "player_starter_dependency": 255,
+            },  # Mudkip if player has Torchic
+            {
+                "pokedex_id": 252,
+                "pokemon_lvl": 5,
+                "player_starter_dependency": 258,
+            },  # Treecko if player has Mudkip
         ],
     },
     {
         "trainer_name": "rival2",
         "pokemon_team": [
-            {"pokedex_id": 278, "pokemon_lvl": 18},
-            {"pokedex_id": 270, "pokemon_lvl": 18},
-            {"pokedex_id": 273, "pokemon_lvl": 18},
-            {"pokedex_id": 253, "pokemon_lvl": 20},
-            {"pokedex_id": 256, "pokemon_lvl": 20},
-            {"pokedex_id": 259, "pokemon_lvl": 20},
+            # Track 1: Player chose Treecko (252)
+            {
+                "pokedex_id": 270,
+                "pokemon_lvl": 13,
+                "player_starter_dependency": 252,
+            },  # Lotad
+            {
+                "pokedex_id": 255,
+                "pokemon_lvl": 15,
+                "player_starter_dependency": 252,
+            },  # Torchic
+            # Track 2: Player chose Torchic (255)
+            {
+                "pokedex_id": 324,
+                "pokemon_lvl": 13,
+                "player_starter_dependency": 255,
+            },  # Torkoal (From your text)
+            {
+                "pokedex_id": 258,
+                "pokemon_lvl": 15,
+                "player_starter_dependency": 255,
+            },  # Mudkip
+            # Track 3: Player chose Mudkip (258)
+            {
+                "pokedex_id": 278,
+                "pokemon_lvl": 13,
+                "player_starter_dependency": 258,
+            },  # Wingull
+            {
+                "pokedex_id": 252,
+                "pokemon_lvl": 15,
+                "player_starter_dependency": 258,
+            },  # Treecko
+        ],
+    },
+    # Add this right below your rival1 and rival2 configurations inside constants.py
+    {
+        "trainer_name": "rival3",  # Route 110 Battle
+        "pokemon_team": [
+            # Track 1: Player chose Treecko (252)
+            {
+                "pokedex_id": 278,
+                "pokemon_lvl": 18,
+                "player_starter_dependency": 252,
+            },  # Wingull
+            {
+                "pokedex_id": 271,
+                "pokemon_lvl": 18,
+                "player_starter_dependency": 252,
+            },  # Lombre
+            {
+                "pokedex_id": 256,
+                "pokemon_lvl": 20,
+                "player_starter_dependency": 252,
+            },  # Combusken
+            # Track 2: Player chose Torchic (255)
+            {
+                "pokedex_id": 271,
+                "pokemon_lvl": 18,
+                "player_starter_dependency": 255,
+            },  # Lombre
+            {
+                "pokedex_id": 218,
+                "pokemon_lvl": 18,
+                "player_starter_dependency": 255,
+            },  # Slugma
+            {
+                "pokedex_id": 259,
+                "pokemon_lvl": 20,
+                "player_starter_dependency": 255,
+            },  # Marshtomp
+            # Track 3: Player chose Mudkip (258)
+            {
+                "pokedex_id": 278,
+                "pokemon_lvl": 18,
+                "player_starter_dependency": 258,
+            },  # Wingull
+            {
+                "pokedex_id": 218,
+                "pokemon_lvl": 18,
+                "player_starter_dependency": 258,
+            },  # Slugma
+            {
+                "pokedex_id": 253,
+                "pokemon_lvl": 20,
+                "player_starter_dependency": 258,
+            },  # Grovyle
         ],
     },
     {
-        "trainer_name": "rival3",
+        "trainer_name": "rival4",  # Route 119 Battle
         "pokemon_team": [
-            {"pokedex_id": 279, "pokemon_lvl": 29},
-            {"pokedex_id": 271, "pokemon_lvl": 29},
-            {"pokedex_id": 274, "pokemon_lvl": 29},
-            {"pokedex_id": 322, "pokemon_lvl": 29},
-            {"pokedex_id": 253, "pokemon_lvl": 31},
-            {"pokedex_id": 256, "pokemon_lvl": 31},
-            {"pokedex_id": 259, "pokemon_lvl": 31},
+            # Track 1: Player chose Treecko (252)
+            {
+                "pokedex_id": 279,
+                "pokemon_lvl": 29,
+                "player_starter_dependency": 252,
+            },  # Pelipper
+            {
+                "pokedex_id": 271,
+                "pokemon_lvl": 29,
+                "player_starter_dependency": 252,
+            },  # Lombre
+            {
+                "pokedex_id": 256,
+                "pokemon_lvl": 31,
+                "player_starter_dependency": 252,
+            },  # Combusken
+            # Track 2: Player chose Torchic (255)
+            {
+                "pokedex_id": 271,
+                "pokemon_lvl": 29,
+                "player_starter_dependency": 255,
+            },  # Lombre
+            {
+                "pokedex_id": 218,
+                "pokemon_lvl": 29,
+                "player_starter_dependency": 255,
+            },  # Slugma
+            {
+                "pokedex_id": 259,
+                "pokemon_lvl": 31,
+                "player_starter_dependency": 255,
+            },  # Marshtomp
+            # Track 3: Player chose Mudkip (258)
+            {
+                "pokedex_id": 218,
+                "pokemon_lvl": 29,
+                "player_starter_dependency": 258,
+            },  # Slugma
+            {
+                "pokedex_id": 271,
+                "pokemon_lvl": 29,
+                "player_starter_dependency": 258,
+            },  # Lombre
+            {
+                "pokedex_id": 253,
+                "pokemon_lvl": 31,
+                "player_starter_dependency": 258,
+            },  # Grovyle
         ],
     },
     {
-        "trainer_name": "rival4",
+        "trainer_name": "rival5",  # Lilycove City Battle (Optional)
         "pokemon_team": [
-            {"pokedex_id": 279, "pokemon_lvl": 31},
-            {"pokedex_id": 271, "pokemon_lvl": 32},
-            {"pokedex_id": 274, "pokemon_lvl": 32},
-            {"pokedex_id": 322, "pokemon_lvl": 32},
-            {"pokedex_id": 253, "pokemon_lvl": 34},
-            {"pokedex_id": 256, "pokemon_lvl": 34},
-            {"pokedex_id": 259, "pokemon_lvl": 34},
-        ],
-    },
-    {
-        "trainer_name": "rival5",
-        "pokemon_team": [
-            {"pokedex_id": 279, "pokemon_lvl": 41},
-            {"pokedex_id": 272, "pokemon_lvl": 42},
-            {"pokedex_id": 275, "pokemon_lvl": 42},
-            {"pokedex_id": 323, "pokemon_lvl": 42},
-            {"pokedex_id": 254, "pokemon_lvl": 44},
-            {"pokedex_id": 257, "pokemon_lvl": 44},
-            {"pokedex_id": 260, "pokemon_lvl": 44},
+            # Track 1: Player chose Treecko (252)
+            {
+                "pokedex_id": 357,
+                "pokemon_lvl": 31,
+                "player_starter_dependency": 252,
+            },  # Tropius
+            {
+                "pokedex_id": 279,
+                "pokemon_lvl": 32,
+                "player_starter_dependency": 252,
+            },  # Pelipper
+            {
+                "pokedex_id": 272,
+                "pokemon_lvl": 32,
+                "player_starter_dependency": 252,
+            },  # Ludicolo
+            {
+                "pokedex_id": 256,
+                "pokemon_lvl": 34,
+                "player_starter_dependency": 252,
+            },  # Combusken
+            # Track 2: Player chose Torchic (255)
+            {
+                "pokedex_id": 357,
+                "pokemon_lvl": 31,
+                "player_starter_dependency": 255,
+            },  # Tropius
+            {
+                "pokedex_id": 272,
+                "pokemon_lvl": 32,
+                "player_starter_dependency": 255,
+            },  # Ludicolo
+            {
+                "pokedex_id": 218,
+                "pokemon_lvl": 32,
+                "player_starter_dependency": 255,
+            },  # Slugma
+            {
+                "pokedex_id": 259,
+                "pokemon_lvl": 34,
+                "player_starter_dependency": 255,
+            },  # Marshtomp
+            # Track 3: Player chose Mudkip (258)
+            {
+                "pokedex_id": 357,
+                "pokemon_lvl": 31,
+                "player_starter_dependency": 258,
+            },  # Tropius
+            {
+                "pokedex_id": 218,
+                "pokemon_lvl": 32,
+                "player_starter_dependency": 258,
+            },  # Slugma
+            {
+                "pokedex_id": 279,
+                "pokemon_lvl": 32,
+                "player_starter_dependency": 258,
+            },  # Pelipper
+            {
+                "pokedex_id": 253,
+                "pokemon_lvl": 34,
+                "player_starter_dependency": 258,
+            },  # Grovyle
         ],
     },
 ]
@@ -173,6 +351,12 @@ STARTERS = {
     252: [252, 253, 254],  # Treecko, Grovyle, Sceptile
     255: [255, 256, 257],  # Torchic, Combusken, Blaziken
     258: [258, 259, 260],  # Mudkip, Marshtomp, Swampert
+}
+
+RIVAL_MAPPING = {
+    252: 255,  # If you pick Grass (Treecko), Rival takes Fire (Torchic)
+    255: 258,  # If you pick Fire (Torchic), Rival takes Water (Mudkip)
+    258: 252,  # If you pick Water (Mudkip), Rival takes Grass (Treecko)
 }
 
 BOSS_CHRON_ORDER = [
