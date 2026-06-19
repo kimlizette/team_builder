@@ -172,7 +172,6 @@ def run_team_generation_pipeline(
 
     helper.df_to_csv(available_pokemon_df, "pool")
 
-    # 2. Extract active IDs array components
     enemy_team_ids = opponent_team_df["pokedex_id"].tolist()
     available_pool_ids = available_pokemon_df["pokedex_number"].tolist()
 
@@ -202,7 +201,6 @@ def run_team_generation_pipeline(
             if isinstance(meta, pd.DataFrame):
                 meta = meta.iloc[0]
 
-            # Read clean original text properties directly from pokemon_clean columns
             types_list = []
             if pd.notna(meta.get("type1")):
                 types_list.append(str(meta["type1"]).capitalize())
@@ -212,7 +210,7 @@ def run_team_generation_pipeline(
             team_members.append(
                 {
                     "name": str(meta.get("name", "Unknown")).capitalize(),
-                    "type": types_list,  # Outputs exactly ['Grass'] or ['Water', 'Ground']!
+                    "type": types_list,
                     "pokedexId": str(pid),
                 }
             )
