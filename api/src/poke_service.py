@@ -1,11 +1,23 @@
 # python -m src.poke_service
 import logging
 import pandas as pd
-
+from src.search_engine import PokemonGeneticOptimizer
 from src import helper, constants
+
 
 logging.basicConfig(level=logging.INFO)
 log: logging.Logger = logging.getLogger(__name__)
+
+from pathlib import Path
+import joblib
+from tensorflow.keras.models import load_model
+
+ai_assets_path: Path = Path("storage")
+
+# AI Assets
+log.debug("Loading AI assets")
+model = load_model(ai_assets_path / "matchup_evaluator.h5", compile=False)
+scaler = joblib.load(ai_assets_path / "stat_scaler.pkl")
 
 
 def get_trainer_team_details(
@@ -143,7 +155,13 @@ def run_team_generation_pipeline(
     starter_id: int, encounter_id: str, custom: list[int] | None = None
 ) -> dict:
     pokemon_df = helper.csv_to_df("pokemon_clean")
+    types_df = helper.csv_to_df("types_encoded")
     trainers_data = helper.json_to_dict("trainers_clean")
+
+    pokemon_clean_track = pokemon_df.reset_index(drop=True)
+    types_clean_track = types_df.reset_index(drop=True)
+    pokemon_df = pd.concat([pokemon_clean_track, types_clean_track], axis=1)
+
     available_pokemon_df = filter_by_encounter(pokemon_df, encounter_id, starter_id)
     opponent_team_df = get_trainer_team_details(
         encounter_id, trainers_data, pokemon_df, starter_id, custom
@@ -151,89 +169,63 @@ def run_team_generation_pipeline(
 
     log.info(f"Battling '{encounter_id}' with: {opponent_team_df['name'].tolist()}")
 
+    helper.df_to_csv(available_pokemon_df, "pool")
+
     # 2. Extract active IDs array components
     enemy_team_ids = opponent_team_df["pokedex_id"].tolist()
     available_pool_ids = available_pokemon_df["pokedex_number"].tolist()
 
     log.info("Creating counter team")
 
-    # Response Mock
-    mock_response = {
-        "teams": [
+    optimizer = PokemonGeneticOptimizer(
+        model=model, scaler=scaler, master_df=pokemon_df
+    )
+    top_3_raw_teams = optimizer.run_genetic_algorithm(
+        available_pool=available_pool_ids,
+        enemy_team_ids=enemy_team_ids,
+        locked_starter_id=starter_id,
+    )
+
+    payload_teams = []
+    indexed_lookup = (
+        pokemon_df.set_index("pokedex_number", drop=False)
+        if "pokedex_number" in pokemon_df.columns
+        else pokemon_df
+    )
+    tier_labels = ["Most Optimal", "2nd Best Option", "3rd Best Option"]
+
+    for idx, team_ids in enumerate(top_3_raw_teams):
+        team_members = []
+        for pid in team_ids:
+            meta = indexed_lookup.loc[pid]
+            if isinstance(meta, pd.DataFrame):
+                meta = meta.iloc[0]
+
+            # Read clean original text properties directly from pokemon_clean columns
+            types_list = []
+            if pd.notna(meta.get("type1")):
+                types_list.append(str(meta["type1"]).capitalize())
+            if pd.notna(meta.get("type2")):
+                types_list.append(str(meta["type2"]).capitalize())
+
+            team_members.append(
+                {
+                    "name": str(meta.get("name", "Unknown")).capitalize(),
+                    "type": types_list,  # Outputs exactly ['Grass'] or ['Water', 'Ground']!
+                    "pokedexId": str(pid),
+                }
+            )
+        payload_teams.append(
             {
-                "name": "Most Optimal",
-                "team": [
-                    {
-                        "name": "Blaziken",
-                        "type": ["Fire", "Fighting"],
-                        "pokedexId": "257",
-                    },
-                    {
-                        "name": "Swampert",
-                        "type": ["Water", "Ground"],
-                        "pokedexId": "260",
-                    },
-                    {"name": "Gardevoir", "type": ["Psychic"], "pokedexId": "282"},
-                    {
-                        "name": "Salamence",
-                        "type": ["Dragon", "Flying"],
-                        "pokedexId": "373",
-                    },
-                    {
-                        "name": "Metagross",
-                        "type": ["Steel", "Psychic"],
-                        "pokedexId": "376",
-                    },
-                    {"name": "Aggron", "type": ["Steel", "Rock"], "pokedexId": "306"},
-                ],
-            },
-            {
-                "name": "2nd Best Option",
-                "team": [
-                    {"name": "Sceptile", "type": ["Grass"], "pokedexId": "254"},
-                    {
-                        "name": "Flygon",
-                        "type": ["Ground", "Dragon"],
-                        "pokedexId": "330",
-                    },
-                    {"name": "Milotic", "type": ["Water"], "pokedexId": "350"},
-                    {
-                        "name": "Breloom",
-                        "type": ["Grass", "Fighting"],
-                        "pokedexId": "286",
-                    },
-                    {"name": "Manectric", "type": ["Electric"], "pokedexId": "310"},
-                    {
-                        "name": "Camerupt",
-                        "type": ["Fire", "Ground"],
-                        "pokedexId": "323",
-                    },
-                ],
-            },
-            {
-                "name": "3rd Best Option",
-                "team": [
-                    {
-                        "name": "Swellow",
-                        "type": ["Normal", "Flying"],
-                        "pokedexId": "277",
-                    },
-                    {"name": "Hariyama", "type": ["Fighting"], "pokedexId": "297"},
-                    {
-                        "name": "Ludicolo",
-                        "type": ["Water", "Grass"],
-                        "pokedexId": "272",
-                    },
-                    {"name": "Absol", "type": ["Dark"], "pokedexId": "359"},
-                    {
-                        "name": "Claydol",
-                        "type": ["Ground", "Psychic"],
-                        "pokedexId": "344",
-                    },
-                    {"name": "Walrein", "type": ["Ice", "Water"], "pokedexId": "365"},
-                ],
-            },
-        ],
+                "name": tier_labels[idx]
+                if idx < len(tier_labels)
+                else f"Option {idx + 1}",
+                "team": team_members,
+            }
+        )
+
+    result= {
+        "teams": payload_teams,
         "items": [
             "Leftovers",
             "Choice Band",
@@ -254,12 +246,10 @@ def run_team_generation_pipeline(
             f"Your starter {starter_id} provides a strong foundation for your team.",
             f"Against {encounter_id}, focus on type advantages and coverage moves.",
             "Make sure to have a balanced team with good type coverage.",
-            "Keep your Pokemon at appropriate levels for the encounter.",
-            "Stock up on healing items before major battles.",
-            "Consider teaching HM moves to Pokemon not in your main team.",
         ],
     }
-    return mock_response
+    print(result)
+    return result
 
 
-# run_team_generation_pipeline(252, "roxanne")
+# print(run_team_generation_pipeline(252, "roxanne"))

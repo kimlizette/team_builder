@@ -12,7 +12,7 @@ TYPE_COLS = [
     "electric",
     "steel",
     "dark",
-    "fighting",
+    "fight",
     "fire",
     "dragon",
     "ice",
