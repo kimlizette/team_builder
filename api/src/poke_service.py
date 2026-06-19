@@ -115,6 +115,7 @@ def get_trainer_team_details(
 def filter_by_encounter(
     pokemon_df: pd.DataFrame, encounter_id: str, starter_id: int
 ) -> pd.DataFrame:
+    pokemon_df = pokemon_df[pokemon_df["obtainable"]].copy()
     if encounter_id == "custom":
         log.info("Custom encounter provided. Defaulting to full pool milestone context")
         filtered_df = pokemon_df.copy()
@@ -224,7 +225,7 @@ def run_team_generation_pipeline(
             }
         )
 
-    result= {
+    result = {
         "teams": payload_teams,
         "items": [
             "Leftovers",
