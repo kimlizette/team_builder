@@ -1,4 +1,3 @@
-# offline/train_nn.py
 import logging
 from pathlib import Path
 import numpy as np
@@ -22,7 +21,7 @@ class PokemonNNTrainer:
         self.y_out_file = self.storage_dir / "y_offline_train.npy"
 
         # Configuration hyper-parameters
-        self.input_shape = (46,)
+        self.input_shape = (226,)
         self.test_size = 0.2
         self.random_state = 42
 
@@ -43,10 +42,10 @@ class PokemonNNTrainer:
 
         # Player 1 stats are indices [0:6], Player 2 stats are indices [23:29]
         X_train[:, 0:6] = self.scaler.fit_transform(X_train[:, 0:6])
-        X_train[:, 23:29] = self.scaler.transform(X_train[:, 23:29])
+        X_train[:, 113:119] = self.scaler.transform(X_train[:, 113:119])
 
         X_val[:, 0:6] = self.scaler.transform(X_val[:, 0:6])
-        X_val[:, 23:29] = self.scaler.transform(X_val[:, 23:29])
+        X_val[:, 113:119] = self.scaler.transform(X_val[:, 113:119])
 
         # Cache the calibrated scaler instance immediately
         scaler_out = self.storage_dir / "stat_scaler.pkl"

@@ -100,7 +100,25 @@ class PokemonDataCleaner:
         items_df["description"] = self.normalise_text(
             "description", items_df
         ).str.replace("é", "e", regex=False)
-        return items_df
+        items_df["description"] = items_df["description"].str.replace(
+            ",", "", regex=False
+        )
+        items_df["description"] = items_df["description"].str.replace(
+            "sp def", "sp_def", regex=False
+        )
+        items_df["description"] = items_df["description"].str.replace(
+            "sp atk", "sp_atk", regex=False
+        )
+        items_df["description"] = items_df["description"].str.replace(
+            "&", "and", regex=False
+        )
+        items_df["description"] = items_df["description"].str.replace(
+            "-", " ", regex=False
+        )
+        items_df["description"] = items_df["description"].str.replace(
+            "'", "", regex=False
+        )
+        return items_df.drop(columns=["id"])
 
     def clean_berries(self, berries_table) -> pd.DataFrame:
         berries_df = self._parse_table_dataframe(berries_table)
@@ -114,12 +132,18 @@ class PokemonDataCleaner:
             r"^p o k e block", "pokeblock", regex=True
         )
         berries_df["description"] = berries_df["description"].str.replace(
-            "sp def", "special defense", regex=False
+            "sp def", "sp_def", regex=False
+        )
+        berries_df["description"] = berries_df["description"].str.replace(
+            "sp atk", "sp_atk", regex=False
         )
         berries_df["description"] = berries_df["description"].str.replace(
             "&", "and", regex=False
         )
-        return berries_df
+        berries_df["description"] = berries_df["description"].str.replace(
+            "-", " ", regex=False
+        )
+        return berries_df.drop(columns=["id"])
 
     def clean_abilities(self, table_element) -> pd.DataFrame:
         extracted: list[dict] = []
@@ -138,6 +162,23 @@ class PokemonDataCleaner:
         abilities_df["description"] = self.normalise_text(
             "description", abilities_df
         ).str.replace("é", "e", regex=False)
+
+        # Fix description text
+        abilities_df["description"] = abilities_df["description"].str.replace(
+            ",", "", regex=False
+        )
+        abilities_df["description"] = abilities_df["description"].str.replace(
+            "'", "", regex=False
+        )
+        abilities_df["description"] = abilities_df["description"].str.replace(
+            "sp attack", "sp_atk", regex=False
+        )
+        abilities_df["description"] = abilities_df["description"].str.replace(
+            "sp atk", "sp_atk", regex=False
+        )
+        abilities_df["description"] = abilities_df["description"].str.replace(
+            "-", " ", regex=False
+        )
 
         # Fix abilities names
         abilities_df["name"] = abilities_df["name"].str.replace(

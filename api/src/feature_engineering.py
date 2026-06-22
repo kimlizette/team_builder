@@ -12,21 +12,30 @@ class PokemonFeatureEngineer:
         self.tfidf_vectorizer = TfidfVectorizer()
         self.type_encoder = OneHotEncoder(sparse_output=False, handle_unknown="ignore")
 
-    def _vectorize_df(self, df: pd.DataFrame, prefix: str) -> pd.DataFrame:
-        matrix = self.tfidf_vectorizer.fit_transform(df["description"]).toarray()
+    def _vectorize_df(self, df: pd.DataFrame, prefix: str, vectorizer) -> pd.DataFrame:
+        matrix = vectorizer.fit_transform(df["description"]).toarray()
         features = pd.DataFrame(
             matrix,
-            columns=[
-                f"{prefix}_{w}" for w in self.tfidf_vectorizer.get_feature_names_out()
-            ],
+            columns=[f"{prefix}_{w}" for w in vectorizer.get_feature_names_out()],
             index=df["name"],
         )
         return features
 
     def build_text_features(self) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
-        ability_features = self._vectorize_df(self.abilities_df, "ability")
-        item_features = self._vectorize_df(self.items_df, "item")
-        berry_features = self._vectorize_df(self.berries_df, "berry")
+        ability_vect = TfidfVectorizer(stop_words="english", max_features=50)
+        item_vect = TfidfVectorizer(stop_words="english", max_features=40)
+
+        ability_features = self._vectorize_df(
+            self.abilities_df, "ability", ability_vect
+        )
+        item_features = self._vectorize_df(self.items_df, "item", item_vect)
+
+        berry_matrix = item_vect.transform(self.berries_df["description"]).toarray()
+        berry_features = pd.DataFrame(
+            berry_matrix,
+            columns=[f"item_{w}" for w in item_vect.get_feature_names_out()],
+            index=self.berries_df["name"],
+        )
 
         return ability_features, item_features, berry_features
 
@@ -69,15 +78,38 @@ class PokemonFeatureEngineer:
         helper.df_to_csv(berries, "berries_vect")
         helper.df_to_csv(types, "types_encoded")
 
-        self._save_master_csv(pokemon_df, types)
+        self._save_master_csv(pokemon_df, types, abilities)
 
-    def _save_master_csv(self, pokemon_df: pd.DataFrame, types_df: pd.DataFrame):
+    def _save_master_csv(
+        self,
+        pokemon_df: pd.DataFrame,
+        types_df: pd.DataFrame,
+        abilities_df: pd.DataFrame,
+    ):
         identifier_columns = ["pokedex_number", "name"]
-
         stats_only_df = pokemon_df[identifier_columns + constants.STATS_COLS]
+
+        pokemon_df["primary_ability"] = pokemon_df["abilities"].apply(
+            lambda x: (
+                eval(x)[0].strip().lower()
+                if isinstance(x, str) and x.startswith("[")
+                else str(x).strip().lower()
+            )
+        )
+
+        abilities_lookup = abilities_df.copy()
+        abilities_lookup.index = abilities_lookup.index.str.strip().str.lower()
+
+        ability_features = abilities_lookup.reindex(
+            pokemon_df["primary_ability"]
+        ).fillna(0.0)
+        ability_features = ability_features.reset_index(drop=True)
 
         stats_only_clean = stats_only_df.reset_index(drop=True)
         types_clean = types_df.reset_index(drop=True)
 
-        stats_and_types_df = pd.concat([stats_only_clean, types_clean], axis=1)
-        helper.df_to_csv(stats_and_types_df, "master")
+        master_compiled_df = pd.concat(
+            [stats_only_clean, types_clean, ability_features], axis=1
+        )
+
+        helper.df_to_csv(master_compiled_df, "master")

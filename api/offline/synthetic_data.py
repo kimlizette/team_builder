@@ -83,10 +83,26 @@ class PokemonMatchupGenerator:
         num_samples: int = 100000,
     ):
         master_df: pd.DataFrame = helper.csv_to_df(master_file)
-        X_data, y_data = [], []
+        items_tfidf = helper.csv_to_df("items_vect")
+        berries_tfidf = helper.csv_to_df("berries_vect")
 
+        items_tfidf.columns = range(items_tfidf.shape[1])
+        berries_tfidf.columns = range(berries_tfidf.shape[1])
+
+        combined_assets = pd.concat([items_tfidf, berries_tfidf], axis=0)
+        combined_assets.index = (
+            combined_assets.index.astype(str).str.strip().str.lower()
+        )
+
+        asset_values = combined_assets.values.astype(float)
+
+        X_data, y_data = [], []
         master_df.columns = master_df.columns.astype(str)
 
+        ability_cols = [col for col in master_df.columns if col.startswith("ability_")]
+        bio_feature_cols = constants.STATS_COLS + constants.TYPE_COLS + ability_cols
+
+        all_bios = master_df[bio_feature_cols].values.astype(float)
         all_stats = master_df[constants.STATS_COLS].values.astype(float)
         all_types = master_df[constants.TYPE_COLS].values.astype(float)
 
@@ -96,25 +112,33 @@ class PokemonMatchupGenerator:
         defense_index = constants.STATS_COLS.index("defense")
         sp_defense_index = constants.STATS_COLS.index("sp_defense")
 
-        log.info(f"Assembling {num_samples} synthetic battle matchups")
+        log.info(f"Assembling {num_samples} synthetic 226-dimensional battle matchups")
 
         for i in range(num_samples):
-            # 1. Sample two random numerical indices from the row pool
             idx1 = np.random.randint(0, len(master_df))
             idx2 = np.random.randint(0, len(master_df))
 
-            # 2. Grab the pre-extracted numpy arrays directly (Super fast, no KeyError possible!)
+            p1_bio = all_bios[idx1]
+            p2_bio = all_bios[idx2]
+
             p1_stats = all_stats[idx1]
             p1_types = all_types[idx1]
-
             p2_stats = all_stats[idx2]
             p2_types = all_types[idx2]
 
-            # --- GAME RULES MATH (Using raw array indexes) ---
-            # 1. Speed edge
+            p1_asset = (
+                asset_values[np.random.randint(0, len(asset_values))]
+                if np.random.rand() < 0.7
+                else np.zeros(40)
+            )
+            p2_asset = (
+                asset_values[np.random.randint(0, len(asset_values))]
+                if np.random.rand() < 0.7
+                else np.zeros(40)
+            )
+
             speed_diff = (p1_stats[speed_index] - p2_stats[speed_index]) * 0.01
 
-            # 2. Type chart math lookup
             p1_active_types = np.where(p1_types == 1)[0]
             p2_active_types = np.where(p2_types == 1)[0]
 
@@ -130,7 +154,6 @@ class PokemonMatchupGenerator:
 
             type_edge = p1_modifier - p2_modifier
 
-            # 3. Base Stat Differential Edge
             p1_dmg = (p1_stats[attack_index] + p1_stats[sp_attack_index]) - (
                 p2_stats[defense_index] + p2_stats[sp_defense_index]
             )
@@ -139,15 +162,18 @@ class PokemonMatchupGenerator:
             )
             stat_edge = (p1_dmg - p2_dmg) * 0.005
 
-            # Calculate final advantage using a Sigmoid function
             total_raw_score = speed_diff + (type_edge * 1.5) + stat_edge
             y_advantage = 1 / (1 + np.exp(-total_raw_score))
 
-            combined_row = np.array(
-                [*p1_stats, *p1_types, *p2_stats, *p2_types], dtype=float
-            )
+            combined_row = np.concatenate([p1_bio, p1_asset, p2_bio, p2_asset])
+
             X_data.append(combined_row)
             y_data.append(y_advantage)
 
-        helper.save_np(self.X_out_file, X_data)
-        helper.save_np(self.y_out_file, y_data)
+        X_matrix = np.array(X_data, dtype=float)
+        y_matrix = np.array(y_data, dtype=float)
+
+        np.save(f"storage/{self.X_out_file}.npy", X_matrix)
+        np.save(f"storage/{self.y_out_file}.npy", y_matrix)
+
+        log.info("✓ 226-dimension dataset successfully saved to disk!")

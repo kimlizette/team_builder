@@ -3,14 +3,14 @@ import logging
 import pandas as pd
 from src.search_engine import PokemonGeneticOptimizer
 from src import helper, constants
+from pathlib import Path
+import joblib
+from tensorflow.keras.models import load_model
 
 
 logging.basicConfig(level=logging.INFO)
 log: logging.Logger = logging.getLogger(__name__)
 
-from pathlib import Path
-import joblib
-from tensorflow.keras.models import load_model
 
 ai_assets_path: Path = Path("storage")
 
@@ -157,13 +157,48 @@ def run_team_generation_pipeline(
 ) -> dict:
     pokemon_df = helper.csv_to_df("pokemon_clean")
     types_df = helper.csv_to_df("types_encoded")
+    master_df = helper.csv_to_df("master")
     trainers_data = helper.json_to_dict("trainers_clean")
 
     pokemon_clean_track = pokemon_df.reset_index(drop=True)
     types_clean_track = types_df.reset_index(drop=True)
     pokemon_df = pd.concat([pokemon_clean_track, types_clean_track], axis=1)
 
+    ability_cols = [
+        col
+        for col in master_df.columns
+        if col.startswith("ability_") or col == "pokedex_number"
+    ]
+    ability_features_sub = master_df[ability_cols]
+    pokemon_df = pd.merge(
+        pokemon_df, ability_features_sub, on="pokedex_number", how="left"
+    )
+
+    pokemon_df["pokedex_number"] = pokemon_df["pokedex_number"].astype(int)
+    pokemon_df = pokemon_df.set_index("pokedex_number", drop=False)
+
+    items_tfidf = helper.csv_to_df("items_vect")
+    berries_tfidf = helper.csv_to_df("berries_vect")
+
+    items_raw = helper.csv_to_df("items_clean")
+    berries_raw = helper.csv_to_df("berries_clean")
+
+    item_names = items_raw["name"].astype(str).str.strip().str.lower().tolist()
+    berry_names = berries_raw["name"].astype(str).str.strip().str.lower().tolist()
+
+    combined_names = item_names + berry_names
+
+    combined_assets_df = pd.concat([items_tfidf, berries_tfidf], axis=0).reset_index(
+        drop=True
+    )
+    combined_assets_df.index = combined_names
+
+    available_items = combined_assets_df.index.unique().tolist()
+    if "none" not in available_items:
+        available_items.append("none")
+
     available_pokemon_df = filter_by_encounter(pokemon_df, encounter_id, starter_id)
+    available_pool_ids = available_pokemon_df["pokedex_number"].astype(int).tolist()
     opponent_team_df = get_trainer_team_details(
         encounter_id, trainers_data, pokemon_df, starter_id, custom
     )
@@ -172,18 +207,42 @@ def run_team_generation_pipeline(
 
     helper.df_to_csv(available_pokemon_df, "pool")
 
-    enemy_team_ids = opponent_team_df["pokedex_id"].tolist()
-    available_pool_ids = available_pokemon_df["pokedex_number"].tolist()
+    enemy_team = []
+    item_col = "item" if "item" in opponent_team_df.columns else "held_item"
+
+    for _, row in opponent_team_df.iterrows():
+        e_name = str(row.get("name", "")).strip().lower()
+        e_item = str(row.get(item_col, "none")).strip().lower()
+        if pd.isna(e_item) or not e_item:
+            e_item = "none"
+
+        match_rows = pokemon_df[pokemon_df["name"].str.lower() == e_name]
+        if not match_rows.empty:
+            enemy_pokedex_id = int(match_rows.iloc[0]["pokedex_number"])
+            enemy_team.append((enemy_pokedex_id, e_item))
+        else:
+            p_id = row.get("pokedex_id", row.get("pokedex_number"))
+            if pd.notna(p_id):
+                enemy_team.append((int(p_id), e_item))
 
     log.info("Creating counter team")
 
     optimizer = PokemonGeneticOptimizer(
-        model=model, scaler=scaler, master_df=pokemon_df
+        model=model,
+        scaler=scaler,
+        master_df=pokemon_df,
+        combined_assets_df=combined_assets_df,
     )
-    top_3_raw_teams = optimizer.run_genetic_algorithm(
+    top_teams = optimizer.run_genetic_algorithm(
         available_pool=available_pool_ids,
-        enemy_team_ids=enemy_team_ids,
-        locked_starter_id=starter_id,
+        enemy_team=enemy_team,
+        available_items=available_items,
+    )
+
+    indexed_lookup = pokemon_df.set_index("pokedex_number", drop=False)
+
+    rec_items, rec_berries = optimizer.get_global_asset_recommendations(
+        available_pool_ids
     )
 
     payload_teams = []
@@ -194,10 +253,11 @@ def run_team_generation_pipeline(
     )
     tier_labels = ["Most Optimal", "2nd Best Option", "3rd Best Option"]
 
-    for idx, team_ids in enumerate(top_3_raw_teams):
+    for idx, team_ids in enumerate(top_teams):
         team_members = []
-        for pid in team_ids:
-            meta = indexed_lookup.loc[pid]
+        for pid, _ in team_ids:
+            pid_int = int(pid)
+            meta = indexed_lookup.loc[pid_int]
             if isinstance(meta, pd.DataFrame):
                 meta = meta.iloc[0]
 
@@ -223,32 +283,16 @@ def run_team_generation_pipeline(
             }
         )
 
-    result = {
+    return {
         "teams": payload_teams,
-        "items": [
-            "Leftovers",
-            "Choice Band",
-            "Lum Berry",
-            "Focus Band",
-            "Scope Lens",
-            "Shell Bell",
-        ],
-        "berries": [
-            "Sitrus Berry",
-            "Oran Berry",
-            "Chesto Berry",
-            "Pecha Berry",
-            "Rawst Berry",
-            "Lum Berry",
-        ],
+        "items": rec_items,
+        "berries": rec_berries,
         "tips": [
             f"Your starter {starter_id} provides a strong foundation for your team.",
             f"Against {encounter_id}, focus on type advantages and coverage moves.",
             "Make sure to have a balanced team with good type coverage.",
         ],
     }
-    print(result)
-    return result
 
 
 # print(run_team_generation_pipeline(252, "roxanne"))

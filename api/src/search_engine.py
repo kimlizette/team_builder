@@ -5,13 +5,14 @@ import pandas as pd
 from src import constants
 import random
 
-
 logging.basicConfig(level=logging.INFO)
 log: logging.Logger = logging.getLogger(__name__)
 
 
 class PokemonGeneticOptimizer:
-    def __init__(self, model, scaler, master_df: pd.DataFrame):
+    def __init__(
+        self, model, scaler, master_df: pd.DataFrame, combined_assets_df: pd.DataFrame
+    ):
         self.model = model
         self.scaler = scaler
         self.master_df = (
@@ -19,48 +20,102 @@ class PokemonGeneticOptimizer:
             if "pokedex_number" in master_df.columns
             else master_df
         )
+        # Store item dataframe and clean string keys for exact lookups
+        self.assets_df = combined_assets_df.copy()
+        self.assets_df.index = self.assets_df.index.astype(str).str.strip().str.lower()
+
         self._matchup_cache = {}
 
     def run_genetic_algorithm(
         self,
         available_pool: list[int],
-        enemy_team_ids: list[int],
-        locked_starter_id: int,
+        enemy_team: list[tuple[int, str]],
+        available_items: list[str],
         generations: int = 15,
         pop_size: int = 30,
-    ) -> list[list[int]]:
+    ) -> list[list[tuple[int, str]]]:
+
         missing_matchup_rows = []
         missing_matchup_keys = []
 
+        # Isolate the exact 188 biological columns matching master.csv structure
+        ability_cols = [
+            col for col in self.master_df.columns if col.startswith("ability_")
+        ]
+        bio_feature_cols = constants.STATS_COLS + constants.TYPE_COLS + ability_cols
+
+        num_asset_features = self.assets_df.shape[1]  # Will be 250
+
+        # Build prediction vectors for every possible player combination against the enemy
         for my_id in available_pool:
             if my_id not in self.master_df.index:
                 continue
-            my_pokemon = self.master_df.loc[my_id]
-            my_stats = self.scaler.transform(
-                [my_pokemon[constants.STATS_COLS].values.astype(float)]
-            )[0]
-            my_types = my_pokemon[constants.TYPE_COLS].values.astype(float)
 
-            for enemy_id in enemy_team_ids:
-                if enemy_id not in self.master_df.index:
-                    continue
+            # Extract Player Biological Profile (188 dimensions)
+            my_bio = (
+                self.master_df.loc[my_id, bio_feature_cols].values.astype(float).copy()
+            )
 
-                cache_key = (int(my_id), int(enemy_id))
-                if cache_key in self._matchup_cache:
-                    continue
+            # Loop through items the player could hold
+            # Build prediction vectors for every possible player combination against the enemy
+        for my_id in available_pool:
+            if my_id not in self.master_df.index:
+                continue
+            my_bio = (
+                self.master_df.loc[[my_id], bio_feature_cols].values[0].astype(float)
+            )
 
-                enemy_pokemon = self.master_df.loc[enemy_id]
-                enemy_stats = self.scaler.transform(
-                    [enemy_pokemon[constants.STATS_COLS].values.astype(float)]
-                )[0]
-                enemy_types = enemy_pokemon[constants.TYPE_COLS].values.astype(float)
+            for my_item in available_items:
+                p_item_clean = str(my_item).strip().lower() if my_item else "none"
 
-                # Flatten 46-feature neural network row
-                row = np.concatenate([my_stats, my_types, enemy_stats, enemy_types])
-                missing_matchup_rows.append(row)
-                missing_matchup_keys.append(cache_key)
+                if p_item_clean != "none" and (
+                    p_item_clean in self.assets_df.index or int(p_item_clean)
+                    if p_item_clean.isdigit()
+                    else False in self.assets_df.index
+                ):
+                    my_asset = self.assets_df.loc[
+                        int(p_item_clean) if p_item_clean.isdigit() else p_item_clean
+                    ].values
+                    if my_asset.ndim > 1:
+                        my_asset = my_asset[0]
+                else:
+                    my_asset = np.zeros(num_asset_features)
 
-        # Batch-predict only the new/unseen combinations
+                for enemy_id, enemy_item in enemy_team:
+                    if enemy_id not in self.master_df.index:
+                        continue
+
+                    cache_key = (
+                        int(my_id),
+                        str(my_item),
+                        int(enemy_id),
+                        str(enemy_item),
+                    )
+                    if cache_key in self._matchup_cache:
+                        continue
+
+                    enemy_bio = (
+                        self.master_df.loc[[enemy_id], bio_feature_cols]
+                        .values[0]
+                        .astype(float)
+                    )
+
+                    e_item_clean = str(enemy_item).strip().lower() if enemy_item else ""
+                    if e_item_clean and e_item_clean in self.assets_df.index:
+                        enemy_asset = (
+                            self.assets_df.loc[[e_item_clean]].values[0].astype(float)
+                        )
+                    else:
+                        enemy_asset = np.zeros(num_asset_features)
+
+                    row = np.concatenate([my_bio, my_asset, enemy_bio, enemy_asset])
+
+                    row[0:6] = self.scaler.transform([row[0:6]])[0]
+                    row[113:119] = self.scaler.transform([row[113:119]])[0]
+
+                    missing_matchup_rows.append(row)
+                    missing_matchup_keys.append(cache_key)
+
         if missing_matchup_rows:
             log.info(f"Computing {len(missing_matchup_rows)} new 1v1 vectors")
             X_missing = np.array(missing_matchup_rows)
@@ -69,29 +124,22 @@ class PokemonGeneticOptimizer:
             for key, score in zip(missing_matchup_keys, predictions):
                 self._matchup_cache[key] = float(score)
         else:
-            log.info("All 1v1 combinations are pre-computed in memory")
+            log.info("All 876-dimensional combinations pre-computed in cache")
+
+        def random_teammate():
+            p_id = int(np.random.choice(available_pool))
+            p_item = str(np.random.choice(available_items))
+            return (p_id, p_item)
 
         population = []
-
         for _ in range(pop_size):
-            if locked_starter_id in available_pool and np.random.rand() < 0.5:
-                team = [locked_starter_id] + list(
-                    np.random.choice(
-                        available_pool,
-                        5,
-                        replace=True if len(available_pool) < 5 else False,
-                    )
-                )
-            else:
-                team = list(
-                    np.random.choice(
-                        available_pool,
-                        6,
-                        replace=True if len(available_pool) < 6 else False,
-                    )
-                )
+            team = []
 
-            population.append([int(pid) for pid in team])
+            while len(team) < 6:
+                candidate = random_teammate()
+                if candidate[0] not in [t[0] for t in team]:
+                    team.append(candidate)
+            population.append(team)
 
         for gen in tqdm(
             range(generations), desc="Creating Team Recommendations", unit="gen"
@@ -99,49 +147,58 @@ class PokemonGeneticOptimizer:
             scores = []
             for team in population:
                 team_fitness = 0.0
-                for my_id in team:
-                    for enemy_id in enemy_team_ids:
-                        cache_key = (int(my_id), int(enemy_id))
+                for my_id, my_item in team:
+                    for enemy_id, enemy_item in enemy_team:
+                        cache_key = (
+                            int(my_id),
+                            str(my_item),
+                            int(enemy_id),
+                            str(enemy_item),
+                        )
                         team_fitness += self._matchup_cache.get(cache_key, 0.0)
                 scores.append(team_fitness)
 
-            # Rank candidates based on scores (highest fitness values to the front)
             ranked_indices = np.argsort(scores)[::-1]
             population = [population[i] for i in ranked_indices]
 
-            # Slice and preserve elite high-performers block
             elite_count = max(2, int(pop_size * 0.2))
             next_gen = population[:elite_count]
 
-            # Breeding, selection, and crossover mechanics
             while len(next_gen) < pop_size:
                 elite_pool = population[:elite_count]
+                p1, p2 = (
+                    random.sample(elite_pool, 2)
+                    if len(elite_pool) >= 2
+                    else (population[0], population[0])
+                )
 
-                if len(elite_pool) >= 2:
-                    p1, p2 = random.sample(elite_pool, 2)
-                elif len(population) >= 2:
-                    p1, p2 = random.sample(population, 2)
-                else:
-                    p1, p2 = population[0], population[0]
-
-                child = list(set(p1[:3] + p2[3:]))[:6]
+                child = p1[:3]
+                existing_ids = {t[0] for t in child}
+                for partner in p2[3:]:
+                    if partner[0] not in existing_ids:
+                        child.append(partner)
+                        existing_ids.add(partner[0])
 
                 while len(child) < 6:
-                    rand_pkmn = int(np.random.choice(available_pool))
-                    if rand_pkmn not in child:
-                        child.append(rand_pkmn)
+                    candidate = random_teammate()
+                    if candidate[0] not in existing_ids:
+                        child.append(candidate)
+                        existing_ids.add(candidate[0])
 
                 if np.random.rand() < 0.1:
                     mutation_slot = np.random.choice(range(6))
-                    new_pkmn = int(np.random.choice(available_pool))
-                    if new_pkmn not in child:
-                        child[mutation_slot] = new_pkmn
+                    mutated_candidate = random_teammate()
+
+                    # Ensure mutated swap doesn't collide with existing team members
+                    other_ids = {child[i][0] for i in range(6) if i != mutation_slot}
+                    if mutated_candidate[0] not in other_ids:
+                        child[mutation_slot] = mutated_candidate
 
                 next_gen.append(child)
 
             population = next_gen
 
-        # Top 3 team variations
+        # Extract top 3 unique team layout recommendations
         unique_teams = []
         for team in population:
             if team not in unique_teams:
@@ -150,3 +207,61 @@ class PokemonGeneticOptimizer:
                 break
 
         return unique_teams
+
+    def get_global_asset_recommendations(
+        self,
+        available_pool: list[int],
+        top_n: int = 5,
+    ) -> tuple[list[str], list[str]]:
+
+        asset_scores = {}
+
+        for (
+            my_id,
+            my_item,
+            enemy_id,
+            enemy_item,
+        ), score in self._matchup_cache.items():
+            if my_id in available_pool:
+                item_key = str(my_item).strip().lower()
+
+                if item_key.isdigit():
+                    idx_val = int(item_key)
+                    if 0 <= idx_val < len(self.assets_df.index):
+                        real_name = str(self.assets_df.index[idx_val])
+                    else:
+                        real_name = "none"
+                else:
+                    real_name = item_key
+
+                if real_name != "none":
+                    asset_scores[real_name] = asset_scores.get(real_name, []) + [score]
+
+        avg_asset_scores = {
+            item: np.mean(scores) for item, scores in asset_scores.items()
+        }
+
+        sorted_assets = sorted(
+            avg_asset_scores.items(), key=lambda x: x[1], reverse=True
+        )
+
+        recommended_items = []
+        recommended_berries = []
+
+        for asset_name, _ in sorted_assets:
+            display_name = asset_name.replace("_", " ").title()
+
+            if "berry" in asset_name.lower():
+                if (
+                    display_name not in recommended_berries
+                    and len(recommended_berries) < top_n
+                ):
+                    recommended_berries.append(display_name)
+            else:
+                if (
+                    display_name not in recommended_items
+                    and len(recommended_items) < top_n
+                ):
+                    recommended_items.append(display_name)
+
+        return recommended_items, recommended_berries
