@@ -93,7 +93,9 @@ class PokemonGeneticOptimizer:
 
             population.append([int(pid) for pid in team])
 
-        for gen in tqdm(range(generations), desc="✨ Evolving Teams", unit="gen"):
+        for gen in tqdm(
+            range(generations), desc="Creating Team Recommendations", unit="gen"
+        ):
             scores = []
             for team in population:
                 team_fitness = 0.0
@@ -130,7 +132,6 @@ class PokemonGeneticOptimizer:
                         child.append(rand_pkmn)
 
                 if np.random.rand() < 0.1:
-                    # Allow mutations across any of the 6 slots (range 0 to 5)
                     mutation_slot = np.random.choice(range(6))
                     new_pkmn = int(np.random.choice(available_pool))
                     if new_pkmn not in child:
