@@ -113,79 +113,29 @@ app.get('/api/encounter/:name', (req, res) => {
 
 // Helper function to determine rival's pokemon based on user's starter
 function getRivalPokemon(encounterName, userStarter) {
-  const rivalPokemonMap = {
-    'Torchic': {
-      starter: 'Mudkip',
-      stage1: 'Marshtomp',
-      stage2: 'Swampert',
-      number: { starter: '258', stage1: '259', stage2: '260' }
-    },
-    'Treecko': {
-      starter: 'Torchic',
-      stage1: 'Combusken',
-      stage2: 'Blaziken',
-      number: { starter: '255', stage1: '256', stage2: '257' }
-    },
-    'Mudkip': {
-      starter: 'Treecko',
-      stage1: 'Grovyle',
-      stage2: 'Sceptile',
-      number: { starter: '252', stage1: '253', stage2: '254' }
-    }
-  };
-
-  const typeMap = {
-    'Mudkip': ['Water'],
-    'Marshtomp': ['Water', 'Ground'],
-    'Swampert': ['Water', 'Ground'],
-    'Torchic': ['Fire'],
-    'Combusken': ['Fire', 'Fighting'],
-    'Blaziken': ['Fire', 'Fighting'],
-    'Treecko': ['Grass'],
-    'Grovyle': ['Grass'],
-    'Sceptile': ['Grass']
-  };
-
-  if (!userStarter || !rivalPokemonMap[userStarter]) {
-    // Default to Treecko if no starter selected
+  // Default to treecko if no starter selected
+  if (!userStarter) {
     userStarter = 'Treecko';
   }
 
-  const rivalData = rivalPokemonMap[userStarter];
-  let pokemonName, pokemonNumber, pokemonType;
-
-  // Determine which evolution stage based on encounter
-  if (encounterName.includes('Route 103')) {
-    pokemonName = rivalData.starter;
-    pokemonNumber = rivalData.number.starter;
-  } else if (encounterName.includes('Route 110') || encounterName.includes('Route 119')) {
-    pokemonName = rivalData.stage1;
-    pokemonNumber = rivalData.number.stage1;
-  } else {
-    pokemonName = rivalData.stage2;
-    pokemonNumber = rivalData.number.stage2;
-  }
-
-  pokemonType = typeMap[pokemonName];
+  // Normalize starter name to lowercase for matching
+  const starterKey = userStarter.toLowerCase();
   
-  // Get the base pokemon list from encounters.json
-  const basePokemon = encounterData[encounterName].pokemon;
+  // Get the encounter data
+  const encounter = encounterData[encounterName];
   
-  // Replace the "Varies" pokemon with the actual rival starter
-  const rivalTeam = basePokemon.map(pokemon => {
-    if (pokemon.name === 'Varies') {
-      return {
-        name: pokemonName,
-        level: pokemon.level,
-        type: pokemonType,
-        number: pokemonNumber,
-        image: `https://img.pokemondb.net/sprites/ruby-sapphire/normal/${pokemonName.toLowerCase()}.png`
-      };
+  // Check if this encounter has variations (rival battles)
+  if (encounter && encounter.variations) {
+    // Return the pokemon array for the selected starter variation
+    if (encounter.variations[starterKey]) {
+      return encounter.variations[starterKey].pokemon;
     }
-    return pokemon;
-  });
-
-  return rivalTeam;
+    // Default to treecko variation if starter not found
+    return encounter.variations.treecko.pokemon;
+  }
+  
+  // Fallback to regular pokemon array if no variations
+  return encounter.pokemon || [];
 }
 
 app.post('/api/generate-team', async (req, res) => {

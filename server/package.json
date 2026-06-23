@@ -13,23 +13,55 @@
     "preview": "vite preview",
     "start": "node server/index.js"
   },
-  "keywords": ["pokemon", "team-generator", "emerald"],
+  "keywords": [
+    "pokemon",
+    "team-generator",
+    "emerald"
+  ],
   "author": "",
   "license": "MIT",
   "dependencies": {
-    "express": "^4.18.2",
-    "cors": "^2.8.5",
-    "axios": "^1.6.0",
-    "react": "^18.2.0",
-    "react-dom": "^18.2.0",
+    "@carbon/icons-react": "^11.25.0",
     "@carbon/react": "^1.37.0",
-    "@carbon/icons-react": "^11.25.0"
+    "axios": "^1.18.1",
+    "cors": "^2.8.5",
+    "express": "^4.18.2",
+    "react": "^18.2.0",
+    "react-dom": "^18.2.0"
   },
   "devDependencies": {
-    "@vitejs/plugin-react": "^4.2.1",
-    "vite": "^5.0.8",
-    "sass": "^1.69.5",
+    "@vitejs/plugin-react": "^6.0.3",
+    "concurrently": "^8.2.2",
     "nodemon": "^3.0.1",
-    "concurrently": "^8.2.2"
+    "sass": "^1.69.5",
+    "vite": "^8.1.0"
+  },
+  "overrides": {
+    "form-data": "^4.0.6"
+  },
+  "allowScripts": {
+    "@carbon/colors": true,
+    "@carbon/feature-flags": true,
+    "@carbon/grid": true,
+    "@carbon/icon-helpers": true,
+    "@carbon/icons-react": true,
+    "@carbon/layout": true,
+    "@carbon/motion": true,
+    "@carbon/react": true,
+    "@carbon/styles": true,
+    "@carbon/themes": true,
+    "@carbon/type": true,
+    "@carbon/utilities": true,
+    "@ibm/plex": true,
+    "@ibm/plex-mono": true,
+    "@ibm/plex-sans": true,
+    "@ibm/plex-sans-arabic": true,
+    "@ibm/plex-sans-devanagari": true,
+    "@ibm/plex-sans-hebrew": true,
+    "@ibm/plex-sans-thai": true,
+    "@ibm/plex-sans-thai-looped": true,
+    "@ibm/plex-serif": true,
+    "@parcel/watcher": true,
+    "fsevents": true
   }
 }

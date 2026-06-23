@@ -4,17 +4,41 @@
     "trainerName": "May/Brendan",
     "badge": "Rival",
     "specialty": "Varies",
-    "pokemon": [
-      {
-        "name": "Varies",
-        "level": 5,
-        "type": [
-          "Varies"
-        ],
-        "number": "000",
-        "image": "/sprites/pokemons/treecko.png"
+    "variations": {
+      "treecko": {
+        "pokemon": [
+          {
+            "name": "Torchic",
+            "level": 5,
+            "type": ["Fire"],
+            "number": "255",
+            "image": "/sprites/pokemons/torchic.png"
+          }
+        ]
+      },
+      "torchic": {
+        "pokemon": [
+          {
+            "name": "Mudkip",
+            "level": 5,
+            "type": ["Water"],
+            "number": "258",
+            "image": "/sprites/pokemons/mudkip.png"
+          }
+        ]
+      },
+      "mudkip": {
+        "pokemon": [
+          {
+            "name": "Treecko",
+            "level": 5,
+            "type": ["Grass"],
+            "number": "252",
+            "image": "/sprites/pokemons/treecko.png"
+          }
+        ]
       }
-    ]
+    }
   },
   "Roxanne - Rustboro Gym": {
     "trainerImage": "/sprites/opponents/roxanne.png",
@@ -25,34 +49,88 @@
       {
         "name": "Geodude",
         "level": 12,
-        "type": [
-          "Rock",
-          "Ground"
-        ],
+        "type": ["Rock", "Ground"],
         "number": "074",
         "image": "/sprites/pokemons/geodude.png"
       },
       {
         "name": "Geodude",
         "level": 12,
-        "type": [
-          "Rock",
-          "Ground"
-        ],
+        "type": ["Rock", "Ground"],
         "number": "074",
         "image": "/sprites/pokemons/geodude.png"
       },
       {
         "name": "Nosepass",
         "level": 15,
-        "type": [
-          "Rock"
-        ],
+        "type": ["Rock"],
         "number": "299",
         "image": "/sprites/pokemons/nosepass.png",
         "heldItem": "Oran Berry"
       }
     ]
+  },
+  "May/Brendan - Route 104": {
+    "trainerImage": "/sprites/opponents/rivals.png",
+    "trainerName": "May/Brendan",
+    "badge": "Rival",
+    "specialty": "Varies",
+    "variations": {
+      "treecko": {
+        "pokemon": [
+          {
+            "name": "Lotad",
+            "level": 13,
+            "type": ["Water", "Grass"],
+            "number": "270",
+            "image": "/sprites/pokemons/lotad.png"
+          },
+          {
+            "name": "Torchic",
+            "level": 15,
+            "type": ["Fire"],
+            "number": "255",
+            "image": "/sprites/pokemons/torchic.png"
+          }
+        ]
+      },
+      "torchic": {
+        "pokemon": [
+          {
+            "name": "Torkoal",
+            "level": 13,
+            "type": ["Fire"],
+            "number": "324",
+            "image": "/sprites/pokemons/torkoal.png"
+          },
+          {
+            "name": "Mudkip",
+            "level": 15,
+            "type": ["Water"],
+            "number": "258",
+            "image": "/sprites/pokemons/mudkip.png"
+          }
+        ]
+      },
+      "mudkip": {
+        "pokemon": [
+          {
+            "name": "Wingull",
+            "level": 13,
+            "type": ["Water", "Flying"],
+            "number": "278",
+            "image": "/sprites/pokemons/wingull.png"
+          },
+          {
+            "name": "Treecko",
+            "level": 15,
+            "type": ["Grass"],
+            "number": "252",
+            "image": "/sprites/pokemons/treecko.png"
+          }
+        ]
+      }
+    }
   },
   "Brawly - Dewford Gym": {
     "trainerImage": "/sprites/opponents/brawly.png",
@@ -63,28 +141,21 @@
       {
         "name": "Machop",
         "level": 16,
-        "type": [
-          "Fighting"
-        ],
+        "type": ["Fighting"],
         "number": "066",
         "image": "/sprites/pokemons/machop.png"
       },
       {
         "name": "Meditite",
         "level": 16,
-        "type": [
-          "Fighting",
-          "Psychic"
-        ],
+        "type": ["Fighting", "Psychic"],
         "number": "307",
         "image": "/sprites/pokemons/meditite.png"
       },
       {
         "name": "Makuhita",
         "level": 19,
-        "type": [
-          "Fighting"
-        ],
+        "type": ["Fighting"],
         "number": "296",
         "image": "/sprites/pokemons/makuhita.png",
         "heldItem": "Sitrus Berry"
@@ -96,27 +167,83 @@
     "trainerName": "May/Brendan",
     "badge": "Rival",
     "specialty": "Varies",
-    "pokemon": [
-      {
-        "name": "Wingull",
-        "level": 13,
-        "type": [
-          "Water",
-          "Flying"
-        ],
-        "number": "278",
-        "image": "/sprites/pokemons/wingull.png"
+    "variations": {
+      "treecko": {
+        "pokemon": [
+          {
+            "name": "Wingull",
+            "level": 18,
+            "type": ["Water", "Flying"],
+            "number": "278",
+            "image": "/sprites/pokemons/wingull.png"
+          },
+          {
+            "name": "Lombre",
+            "level": 18,
+            "type": ["Water", "Grass"],
+            "number": "271",
+            "image": "/sprites/pokemons/lombre.png"
+          },
+          {
+            "name": "Combusken",
+            "level": 20,
+            "type": ["Fire", "Fighting"],
+            "number": "256",
+            "image": "/sprites/pokemons/combusken.png"
+          }
+        ]
       },
-      {
-        "name": "Varies",
-        "level": 15,
-        "type": [
-          "Varies"
-        ],
-        "number": "000",
-        "image": "/sprites/pokemons/grovyle.png"
+      "torchic": {
+        "pokemon": [
+          {
+            "name": "Lombre",
+            "level": 18,
+            "type": ["Water", "Grass"],
+            "number": "271",
+            "image": "/sprites/pokemons/lombre.png"
+          },
+          {
+            "name": "Slugma",
+            "level": 18,
+            "type": ["Fire"],
+            "number": "218",
+            "image": "/sprites/pokemons/slugma.png"
+          },
+          {
+            "name": "Marshtomp",
+            "level": 20,
+            "type": ["Water", "Ground"],
+            "number": "259",
+            "image": "/sprites/pokemons/marshtomp.png"
+          }
+        ]
+      },
+      "mudkip": {
+        "pokemon": [
+          {
+            "name": "Wingull",
+            "level": 18,
+            "type": ["Water", "Flying"],
+            "number": "278",
+            "image": "/sprites/pokemons/wingull.png"
+          },
+          {
+            "name": "Slugma",
+            "level": 18,
+            "type": ["Fire"],
+            "number": "218",
+            "image": "/sprites/pokemons/slugma.png"
+          },
+          {
+            "name": "Grovyle",
+            "level": 20,
+            "type": ["Grass"],
+            "number": "253",
+            "image": "/sprites/pokemons/grovyle.png"
+          }
+        ]
       }
-    ]
+    }
   },
   "Wattson - Mauville Gym": {
     "trainerImage": "/sprites/opponents/wattson.png",
@@ -127,37 +254,28 @@
       {
         "name": "Voltorb",
         "level": 20,
-        "type": [
-          "Electric"
-        ],
+        "type": ["Electric"],
         "number": "100",
         "image": "/sprites/pokemons/voltorb.png"
       },
       {
         "name": "Electrike",
         "level": 20,
-        "type": [
-          "Electric"
-        ],
+        "type": ["Electric"],
         "number": "309",
         "image": "/sprites/pokemons/electrike.png"
       },
       {
         "name": "Magneton",
         "level": 22,
-        "type": [
-          "Electric",
-          "Steel"
-        ],
+        "type": ["Electric", "Steel"],
         "number": "082",
         "image": "/sprites/pokemons/magneton.png"
       },
       {
         "name": "Manectric",
         "level": 24,
-        "type": [
-          "Electric"
-        ],
+        "type": ["Electric"],
         "number": "310",
         "image": "/sprites/pokemons/manectric.png",
         "heldItem": "Sitrus Berry"
@@ -173,38 +291,28 @@
       {
         "name": "Numel",
         "level": 24,
-        "type": [
-          "Fire",
-          "Ground"
-        ],
+        "type": ["Fire", "Ground"],
         "number": "322",
         "image": "/sprites/pokemons/numel.png"
       },
       {
         "name": "Slugma",
         "level": 24,
-        "type": [
-          "Fire"
-        ],
+        "type": ["Fire"],
         "number": "218",
         "image": "/sprites/pokemons/slugma.png"
       },
       {
         "name": "Camerupt",
         "level": 26,
-        "type": [
-          "Fire",
-          "Ground"
-        ],
+        "type": ["Fire", "Ground"],
         "number": "323",
         "image": "/sprites/pokemons/camerupt.png"
       },
       {
         "name": "Torkoal",
         "level": 29,
-        "type": [
-          "Fire"
-        ],
+        "type": ["Fire"],
         "number": "324",
         "image": "/sprites/pokemons/torkoal.png",
         "heldItem": "White Herb"
@@ -220,36 +328,28 @@
       {
         "name": "Spinda",
         "level": 27,
-        "type": [
-          "Normal"
-        ],
+        "type": ["Normal"],
         "number": "327",
         "image": "/sprites/pokemons/spinda.png"
       },
       {
         "name": "Vigoroth",
         "level": 27,
-        "type": [
-          "Normal"
-        ],
+        "type": ["Normal"],
         "number": "288",
         "image": "/sprites/pokemons/vigoroth.png"
       },
       {
         "name": "Linoone",
         "level": 29,
-        "type": [
-          "Normal"
-        ],
+        "type": ["Normal"],
         "number": "264",
         "image": "/sprites/pokemons/linoone.png"
       },
       {
         "name": "Slaking",
         "level": 31,
-        "type": [
-          "Normal"
-        ],
+        "type": ["Normal"],
         "number": "289",
         "image": "/sprites/pokemons/slaking.png",
         "heldItem": "Sitrus Berry"
@@ -261,36 +361,83 @@
     "trainerName": "May/Brendan",
     "badge": "Rival",
     "specialty": "Varies",
-    "pokemon": [
-      {
-        "name": "Slugma",
-        "level": 29,
-        "type": [
-          "Fire"
-        ],
-        "number": "218",
-        "image": "/sprites/pokemons/slugma.png"
+    "variations": {
+      "treecko": {
+        "pokemon": [
+          {
+            "name": "Pelipper",
+            "level": 29,
+            "type": ["Water", "Flying"],
+            "number": "279",
+            "image": "/sprites/pokemons/pelipper.png"
+          },
+          {
+            "name": "Lombre",
+            "level": 29,
+            "type": ["Water", "Grass"],
+            "number": "271",
+            "image": "/sprites/pokemons/lombre.png"
+          },
+          {
+            "name": "Combusken",
+            "level": 31,
+            "type": ["Fire", "Fighting"],
+            "number": "256",
+            "image": "/sprites/pokemons/combusken.png"
+          }
+        ]
       },
-      {
-        "name": "Pelipper",
-        "level": 29,
-        "type": [
-          "Water",
-          "Flying"
-        ],
-        "number": "279",
-        "image": "/sprites/pokemons/pelipper.png"
+      "torchic": {
+        "pokemon": [
+          {
+            "name": "Lombre",
+            "level": 29,
+            "type": ["Water", "Grass"],
+            "number": "271",
+            "image": "/sprites/pokemons/lombre.png"
+          },
+          {
+            "name": "Slugma",
+            "level": 29,
+            "type": ["Fire"],
+            "number": "218",
+            "image": "/sprites/pokemons/slugma.png"
+          },
+          {
+            "name": "Marshtomp",
+            "level": 31,
+            "type": ["Water", "Ground"],
+            "number": "259",
+            "image": "/sprites/pokemons/marshtomp.png"
+          }
+        ]
       },
-      {
-        "name": "Varies",
-        "level": 31,
-        "type": [
-          "Varies"
-        ],
-        "number": "000",
-        "image": "/sprites/pokemons/grovyle.png"
+      "mudkip": {
+        "pokemon": [
+          {
+            "name": "Pelipper",
+            "level": 29,
+            "type": ["Water", "Flying"],
+            "number": "279",
+            "image": "/sprites/pokemons/pelipper.png"
+          },
+          {
+            "name": "Slugma",
+            "level": 29,
+            "type": ["Fire"],
+            "number": "218",
+            "image": "/sprites/pokemons/slugma.png"
+          },
+          {
+            "name": "Grovyle",
+            "level": 31,
+            "type": ["Grass"],
+            "number": "253",
+            "image": "/sprites/pokemons/grovyle.png"
+          }
+        ]
       }
-    ]
+    }
   },
   "Winona - Fortree Gym": {
     "trainerImage": "/sprites/opponents/winona.png",
@@ -301,50 +448,35 @@
       {
         "name": "Swablu",
         "level": 29,
-        "type": [
-          "Normal",
-          "Flying"
-        ],
+        "type": ["Normal", "Flying"],
         "number": "333",
         "image": "/sprites/pokemons/swablu.png"
       },
       {
         "name": "Tropius",
         "level": 29,
-        "type": [
-          "Grass",
-          "Flying"
-        ],
+        "type": ["Grass", "Flying"],
         "number": "357",
         "image": "/sprites/pokemons/tropius.png"
       },
       {
         "name": "Pelipper",
         "level": 30,
-        "type": [
-          "Water",
-          "Flying"
-        ],
+        "type": ["Water", "Flying"],
         "number": "279",
         "image": "/sprites/pokemons/pelipper.png"
       },
       {
         "name": "Skarmory",
         "level": 31,
-        "type": [
-          "Steel",
-          "Flying"
-        ],
+        "type": ["Steel", "Flying"],
         "number": "227",
         "image": "/sprites/pokemons/skarmory.png"
       },
       {
         "name": "Altaria",
         "level": 33,
-        "type": [
-          "Dragon",
-          "Flying"
-        ],
+        "type": ["Dragon", "Flying"],
         "number": "334",
         "image": "/sprites/pokemons/altaria.png",
         "heldItem": "Oran Berry"
@@ -356,45 +488,104 @@
     "trainerName": "May/Brendan",
     "badge": "Rival",
     "specialty": "Varies",
-    "pokemon": [
-      {
-        "name": "Wailmer",
-        "level": 31,
-        "type": [
-          "Water"
-        ],
-        "number": "320",
-        "image": "/sprites/pokemons/wailmer.png"
+    "variations": {
+      "treecko": {
+        "pokemon": [
+          {
+            "name": "Tropius",
+            "level": 31,
+            "type": ["Grass", "Flying"],
+            "number": "357",
+            "image": "/sprites/pokemons/tropius.png"
+          },
+          {
+            "name": "Pelipper",
+            "level": 32,
+            "type": ["Water", "Flying"],
+            "number": "279",
+            "image": "/sprites/pokemons/pelipper.png"
+          },
+          {
+            "name": "Ludicolo",
+            "level": 32,
+            "type": ["Water", "Grass"],
+            "number": "272",
+            "image": "/sprites/pokemons/ludicolo.png"
+          },
+          {
+            "name": "Combusken",
+            "level": 34,
+            "type": ["Fire", "Fighting"],
+            "number": "256",
+            "image": "/sprites/pokemons/combusken.png"
+          }
+        ]
       },
-      {
-        "name": "Slugma",
-        "level": 32,
-        "type": [
-          "Fire"
-        ],
-        "number": "218",
-        "image": "/sprites/pokemons/slugma.png"
+      "torchic": {
+        "pokemon": [
+          {
+            "name": "Tropius",
+            "level": 31,
+            "type": ["Grass", "Flying"],
+            "number": "357",
+            "image": "/sprites/pokemons/tropius.png"
+          },
+          {
+            "name": "Ludicolo",
+            "level": 32,
+            "type": ["Water", "Grass"],
+            "number": "272",
+            "image": "/sprites/pokemons/ludicolo.png"
+          },
+          {
+            "name": "Slugma",
+            "level": 32,
+            "type": ["Fire"],
+            "number": "218",
+            "image": "/sprites/pokemons/slugma.png"
+          },
+          {
+            "name": "Marshtomp",
+            "level": 34,
+            "type": ["Water", "Ground"],
+            "number": "259",
+            "image": "/sprites/pokemons/marshtomp.png"
+          }
+        ]
       },
-      {
-        "name": "Pelipper",
-        "level": 32,
-        "type": [
-          "Water",
-          "Flying"
-        ],
-        "number": "279",
-        "image": "/sprites/pokemons/pelipper.png"
-      },
-      {
-        "name": "Varies",
-        "level": 34,
-        "type": [
-          "Varies"
-        ],
-        "number": "000",
-        "image": "/sprites/pokemons/grovyle.png"
+      "mudkip": {
+        "pokemon": [
+          {
+            "name": "Tropius",
+            "level": 31,
+            "type": ["Grass", "Flying"],
+            "number": "357",
+            "image": "/sprites/pokemons/tropius.png"
+          },
+          {
+            "name": "Pelipper",
+            "level": 32,
+            "type": ["Water", "Flying"],
+            "number": "279",
+            "image": "/sprites/pokemons/pelipper.png"
+          },
+          {
+            "name": "Slugma",
+            "level": 32,
+            "type": ["Fire"],
+            "number": "218",
+            "image": "/sprites/pokemons/slugma.png"
+          },
+          {
+            "name": "Grovyle",
+            "level": 34,
+            "type": ["Grass"],
+            "number": "253",
+            "image": "/sprites/pokemons/grovyle.png"
+          }
+        ]
       }
-    ]
+    }
   },
   "Tate & Liza - Mossdeep Gym": {
     "trainerImage": "/sprites/opponents/tate-liza.png",
@@ -405,40 +596,28 @@
       {
         "name": "Claydol",
         "level": 41,
-        "type": [
-          "Ground",
-          "Psychic"
-        ],
+        "type": ["Ground", "Psychic"],
         "number": "344",
         "image": "/sprites/pokemons/claydol.png"
       },
       {
         "name": "Xatu",
         "level": 41,
-        "type": [
-          "Psychic",
-          "Flying"
-        ],
+        "type": ["Psychic", "Flying"],
         "number": "178",
         "image": "/sprites/pokemons/xatu.png"
       },
       {
         "name": "Lunatone",
         "level": 42,
-        "type": [
-          "Rock",
-          "Psychic"
-        ],
+        "type": ["Rock", "Psychic"],
         "number": "337",
         "image": "/sprites/pokemons/lunatone.png"
       },
       {
         "name": "Solrock",
         "level": 42,
-        "type": [
-          "Rock",
-          "Psychic"
-        ],
+        "type": ["Rock", "Psychic"],
         "number": "338",
         "image": "/sprites/pokemons/solrock.png",
         "heldItem": "Sitrus Berry"
@@ -454,109 +633,38 @@
       {
         "name": "Luvdisc",
         "level": 41,
-        "type": [
-          "Water"
-        ],
+        "type": ["Water"],
         "number": "370",
         "image": "/sprites/pokemons/luvdisc.png"
       },
       {
         "name": "Whiscash",
         "level": 41,
-        "type": [
-          "Water",
-          "Ground"
-        ],
+        "type": ["Water", "Ground"],
         "number": "340",
         "image": "/sprites/pokemons/whiscash.png"
       },
       {
         "name": "Sealeo",
         "level": 43,
-        "type": [
-          "Ice",
-          "Water"
-        ],
+        "type": ["Ice", "Water"],
         "number": "364",
         "image": "/sprites/pokemons/sealeo.png"
       },
       {
         "name": "Crawdaunt",
         "level": 43,
-        "type": [
-          "Water",
-          "Dark"
-        ],
+        "type": ["Water", "Dark"],
         "number": "342",
         "image": "/sprites/pokemons/crawdaunt.png"
       },
       {
         "name": "Kingdra",
         "level": 46,
-        "type": [
-          "Water",
-          "Dragon"
-        ],
+        "type": ["Water", "Dragon"],
         "number": "230",
         "image": "/sprites/pokemons/kingdra.png",
         "heldItem": "Chesto Berry"
-      }
-    ]
-  },
-  "May/Brendan - Route 120 (Final)": {
-    "trainerImage": "/sprites/opponents/rivals.png",
-    "trainerName": "May/Brendan",
-    "badge": "Rival",
-    "specialty": "Varies",
-    "pokemon": [
-      {
-        "name": "Tropius",
-        "level": 31,
-        "type": [
-          "Grass",
-          "Flying"
-        ],
-        "number": "357",
-        "image": "/sprites/pokemons/tropius.png"
-      },
-      {
-        "name": "Wailord",
-        "level": 34,
-        "type": [
-          "Water"
-        ],
-        "number": "321",
-        "image": "/sprites/pokemons/wailord.png"
-      },
-      {
-        "name": "Magcargo",
-        "level": 34,
-        "type": [
-          "Fire",
-          "Rock"
-        ],
-        "number": "219",
-        "image": "/sprites/pokemons/magcargo.png"
-      },
-      {
-        "name": "Pelipper",
-        "level": 34,
-        "type": [
-          "Water",
-          "Flying"
-        ],
-        "number": "279",
-        "image": "/sprites/pokemons/pelipper.png"
-      },
-      {
-        "name": "Varies",
-        "level": 37,
-        "type": [
-          "Varies"
-        ],
-        "number": "000",
-        "image": "/sprites/pokemons/sceptile.png",
-        "heldItem": "Sitrus Berry"
       }
     ]
   },
@@ -569,48 +677,35 @@
       {
         "name": "Mightyena",
         "level": 46,
-        "type": [
-          "Dark"
-        ],
+        "type": ["Dark"],
         "number": "262",
         "image": "/sprites/pokemons/mightyena.png"
       },
       {
         "name": "Shiftry",
         "level": 48,
-        "type": [
-          "Grass",
-          "Dark"
-        ],
+        "type": ["Grass", "Dark"],
         "number": "275",
         "image": "/sprites/pokemons/shiftry.png"
       },
       {
         "name": "Cacturne",
         "level": 46,
-        "type": [
-          "Grass",
-          "Dark"
-        ],
+        "type": ["Grass", "Dark"],
         "number": "332",
         "image": "/sprites/pokemons/cacturne.png"
       },
       {
         "name": "Crawdaunt",
         "level": 48,
-        "type": [
-          "Water",
-          "Dark"
-        ],
+        "type": ["Water", "Dark"],
         "number": "342",
         "image": "/sprites/pokemons/crawdaunt.png"
       },
       {
         "name": "Absol",
         "level": 49,
-        "type": [
-          "Dark"
-        ],
+        "type": ["Dark"],
         "number": "359",
         "image": "/sprites/pokemons/absol.png",
         "heldItem": "Sitrus Berry"
@@ -626,46 +721,35 @@
       {
         "name": "Dusclops",
         "level": 48,
-        "type": [
-          "Ghost"
-        ],
+        "type": ["Ghost"],
         "number": "356",
         "image": "/sprites/pokemons/dusclops.png"
       },
       {
         "name": "Banette",
         "level": 49,
-        "type": [
-          "Ghost"
-        ],
+        "type": ["Ghost"],
         "number": "354",
         "image": "/sprites/pokemons/banette.png"
       },
       {
         "name": "Sableye",
         "level": 50,
-        "type": [
-          "Dark",
-          "Ghost"
-        ],
+        "type": ["Dark", "Ghost"],
         "number": "302",
         "image": "/sprites/pokemons/sableye.png"
       },
       {
         "name": "Banette",
         "level": 49,
-        "type": [
-          "Ghost"
-        ],
+        "type": ["Ghost"],
         "number": "354",
         "image": "/sprites/pokemons/banette.png"
       },
       {
         "name": "Dusclops",
         "level": 51,
-        "type": [
-          "Ghost"
-        ],
+        "type": ["Ghost"],
         "number": "356",
         "image": "/sprites/pokemons/dusclops.png",
         "heldItem": "Sitrus Berry"
@@ -681,48 +765,35 @@
       {
         "name": "Sealeo",
         "level": 50,
-        "type": [
-          "Ice",
-          "Water"
-        ],
+        "type": ["Ice", "Water"],
         "number": "364",
         "image": "/sprites/pokemons/sealeo.png"
       },
       {
         "name": "Glalie",
         "level": 50,
-        "type": [
-          "Ice"
-        ],
+        "type": ["Ice"],
         "number": "362",
         "image": "/sprites/pokemons/glalie.png"
       },
       {
         "name": "Sealeo",
         "level": 52,
-        "type": [
-          "Ice",
-          "Water"
-        ],
+        "type": ["Ice", "Water"],
         "number": "364",
         "image": "/sprites/pokemons/sealeo.png"
       },
       {
         "name": "Glalie",
         "level": 52,
-        "type": [
-          "Ice"
-        ],
+        "type": ["Ice"],
         "number": "362",
         "image": "/sprites/pokemons/glalie.png"
       },
       {
         "name": "Walrein",
         "level": 53,
-        "type": [
-          "Ice",
-          "Water"
-        ],
+        "type": ["Ice", "Water"],
         "number": "365",
         "image": "/sprites/pokemons/walrein.png",
         "heldItem": "Sitrus Berry"
@@ -738,49 +809,35 @@
       {
         "name": "Shelgon",
         "level": 52,
-        "type": [
-          "Dragon"
-        ],
+        "type": ["Dragon"],
         "number": "372",
         "image": "/sprites/pokemons/shelgon.png"
       },
       {
         "name": "Altaria",
         "level": 54,
-        "type": [
-          "Dragon",
-          "Flying"
-        ],
+        "type": ["Dragon", "Flying"],
         "number": "334",
         "image": "/sprites/pokemons/altaria.png"
       },
       {
         "name": "Kingdra",
         "level": 53,
-        "type": [
-          "Water",
-          "Dragon"
-        ],
+        "type": ["Water", "Dragon"],
         "number": "230",
         "image": "/sprites/pokemons/kingdra.png"
       },
       {
         "name": "Flygon",
         "level": 53,
-        "type": [
-          "Ground",
-          "Dragon"
-        ],
+        "type": ["Ground", "Dragon"],
         "number": "330",
         "image": "/sprites/pokemons/flygon.png"
       },
       {
         "name": "Salamence",
         "level": 55,
-        "type": [
-          "Dragon",
-          "Flying"
-        ],
+        "type": ["Dragon", "Flying"],
         "number": "373",
         "image": "/sprites/pokemons/salamence.png",
         "heldItem": "Sitrus Berry"
@@ -796,58 +853,42 @@
       {
         "name": "Wailord",
         "level": 57,
-        "type": [
-          "Water"
-        ],
+        "type": ["Water"],
         "number": "321",
         "image": "/sprites/pokemons/wailord.png"
       },
       {
         "name": "Tentacruel",
         "level": 55,
-        "type": [
-          "Water",
-          "Poison"
-        ],
+        "type": ["Water", "Poison"],
         "number": "073",
         "image": "/sprites/pokemons/tentacruel.png"
       },
       {
         "name": "Ludicolo",
         "level": 56,
-        "type": [
-          "Water",
-          "Grass"
-        ],
+        "type": ["Water", "Grass"],
         "number": "272",
         "image": "/sprites/pokemons/ludicolo.png"
       },
       {
         "name": "Whiscash",
         "level": 56,
-        "type": [
-          "Water",
-          "Ground"
-        ],
+        "type": ["Water", "Ground"],
         "number": "340",
         "image": "/sprites/pokemons/whiscash.png"
       },
       {
         "name": "Gyarados",
         "level": 56,
-        "type": [
-          "Water",
-          "Flying"
-        ],
+        "type": ["Water", "Flying"],
         "number": "130",
         "image": "/sprites/pokemons/gyarados.png"
       },
       {
         "name": "Milotic",
         "level": 58,
-        "type": [
-          "Water"
-        ],
+        "type": ["Water"],
         "number": "350",
         "image": "/sprites/pokemons/milotic.png",
         "heldItem": "Sitrus Berry"
