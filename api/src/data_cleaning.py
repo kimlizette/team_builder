@@ -19,6 +19,11 @@ class PokemonDataCleaner:
             .astype(str)
             .str.lower()
             .str.replace(".", "", regex=False)
+            .str.replace(",", "", regex=False)
+            .str.replace("-", " ", regex=False)
+            .str.replace("'", "", regex=False)
+            .str.replace("é", "e", regex=False)
+            .str.replace("&", "and", regex=False)
             .str.strip()
         )
 
@@ -75,7 +80,7 @@ class PokemonDataCleaner:
         trainers_data.extend(constants.RIVALS)
         return trainers_data
 
-    def _parse_table_dataframe(self, table) -> pd.DataFrame:
+    def _parse_assets_table(self, table) -> pd.DataFrame:
         extracted: list[dict] = []
         for row in table.find_all("tr")[1:]:
             cells = row.find_all("td")
@@ -90,44 +95,24 @@ class PokemonDataCleaner:
         return pd.DataFrame(extracted)
 
     def clean_items(self, items_table) -> pd.DataFrame:
-        items_df = self._parse_table_dataframe(items_table)
+        items_df = self._parse_assets_table(items_table)
         items_df = items_df[
             ~items_df["name"].str.contains(r"\?", regex=True, na=False)
         ].reset_index(drop=True)
-        items_df["name"] = self.normalise_text("name", items_df).str.replace(
-            "é", "e", regex=False
-        )
-        items_df["description"] = self.normalise_text(
-            "description", items_df
-        ).str.replace("é", "e", regex=False)
-        items_df["description"] = items_df["description"].str.replace(
-            ",", "", regex=False
-        )
+        items_df["name"] = self.normalise_text("name", items_df)
+        items_df["description"] = self.normalise_text("description", items_df)
         items_df["description"] = items_df["description"].str.replace(
             "sp def", "sp_def", regex=False
         )
         items_df["description"] = items_df["description"].str.replace(
             "sp atk", "sp_atk", regex=False
         )
-        items_df["description"] = items_df["description"].str.replace(
-            "&", "and", regex=False
-        )
-        items_df["description"] = items_df["description"].str.replace(
-            "-", " ", regex=False
-        )
-        items_df["description"] = items_df["description"].str.replace(
-            "'", "", regex=False
-        )
         return items_df.drop(columns=["id"])
 
     def clean_berries(self, berries_table) -> pd.DataFrame:
-        berries_df = self._parse_table_dataframe(berries_table)
-        berries_df["name"] = self.normalise_text("name", berries_df).str.replace(
-            "é", "e", regex=False
-        )
-        berries_df["description"] = self.normalise_text(
-            "description", berries_df
-        ).str.replace("é", "e", regex=False)
+        berries_df = self._parse_assets_table(berries_table)
+        berries_df["name"] = self.normalise_text("name", berries_df)
+        berries_df["description"] = self.normalise_text("description", berries_df)
         berries_df["description"] = berries_df["description"].str.replace(
             r"^p o k e block", "pokeblock", regex=True
         )
@@ -136,12 +121,6 @@ class PokemonDataCleaner:
         )
         berries_df["description"] = berries_df["description"].str.replace(
             "sp atk", "sp_atk", regex=False
-        )
-        berries_df["description"] = berries_df["description"].str.replace(
-            "&", "and", regex=False
-        )
-        berries_df["description"] = berries_df["description"].str.replace(
-            "-", " ", regex=False
         )
         return berries_df.drop(columns=["id"])
 
@@ -159,25 +138,12 @@ class PokemonDataCleaner:
                 )
         abilities_df = pd.DataFrame(extracted)
         abilities_df["name"] = self.normalise_text("name", abilities_df)
-        abilities_df["description"] = self.normalise_text(
-            "description", abilities_df
-        ).str.replace("é", "e", regex=False)
-
-        # Fix description text
-        abilities_df["description"] = abilities_df["description"].str.replace(
-            ",", "", regex=False
-        )
-        abilities_df["description"] = abilities_df["description"].str.replace(
-            "'", "", regex=False
-        )
+        abilities_df["description"] = self.normalise_text("description", abilities_df)
         abilities_df["description"] = abilities_df["description"].str.replace(
             "sp attack", "sp_atk", regex=False
         )
         abilities_df["description"] = abilities_df["description"].str.replace(
             "sp atk", "sp_atk", regex=False
-        )
-        abilities_df["description"] = abilities_df["description"].str.replace(
-            "-", " ", regex=False
         )
 
         # Fix abilities names
@@ -192,6 +158,33 @@ class PokemonDataCleaner:
             .drop(columns=["generation"])
             .reset_index(drop=True)
         )
+
+    def clean_attacks(self, table_element) -> pd.DataFrame:
+        extracted: list[dict] = []
+        for row in table_element.find_all("tr")[1:]:
+            cells = row.find_all("td")
+            if len(cells) >= 7:
+                effect_text = cells[6].get_text(" ", strip=True)
+                if not effect_text:
+                    continue
+                category_cell = cells[2]
+                category = category_cell.get("data-sort-value", "").strip().lower()
+                if category == "status":
+                    continue
+                extracted.append(
+                    {
+                        "name": cells[0].get_text(" ", strip=True).lower(),
+                        "type": cells[1].get_text(" ", strip=True).lower(),
+                        "effect": cells[6].get_text(" ", strip=True).lower(),
+                        "cat": category,
+                    }
+                )
+
+        attacks_df = pd.DataFrame(extracted)
+        attacks_df["name"] = self.normalise_text("name", attacks_df)
+        attacks_df["type"] = self.normalise_text("type", attacks_df)
+        attacks_df["effect"] = self.normalise_text("effect", attacks_df)
+        return attacks_df
 
     def clean_pokemon(self, abilities_df: pd.DataFrame) -> pd.DataFrame:
         pokemon_df = self._clean_pokemon_base_dataset()

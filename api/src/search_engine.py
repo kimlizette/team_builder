@@ -38,53 +38,69 @@ class PokemonGeneticOptimizer:
         missing_matchup_rows = []
         missing_matchup_keys = []
 
-        # Isolate the exact 188 biological columns matching master.csv structure
         ability_cols = [
             col for col in self.master_df.columns if col.startswith("ability_")
         ]
         bio_feature_cols = constants.STATS_COLS + constants.TYPE_COLS + ability_cols
+        num_asset_features = self.assets_df.shape[1]
 
-        num_asset_features = self.assets_df.shape[1]  # Will be 250
+        valid_pool = [pid for pid in available_pool if pid in self.master_df.index]
+        valid_enemy_team = [
+            (enemy_id, enemy_item)
+            for enemy_id, enemy_item in enemy_team
+            if enemy_id in self.master_df.index
+        ]
 
-        # Build prediction vectors for every possible player combination against the enemy
-        for my_id in available_pool:
-            if my_id not in self.master_df.index:
+        if not valid_pool or not valid_enemy_team:
+            return []
+
+        player_bios = {
+            my_id: self.master_df.loc[[my_id], bio_feature_cols].values[0].astype(float)
+            for my_id in valid_pool
+        }
+        enemy_bios = {
+            enemy_id: self.master_df.loc[[enemy_id], bio_feature_cols]
+            .values[0]
+            .astype(float)
+            for enemy_id, _ in valid_enemy_team
+        }
+
+        zero_asset = np.zeros(num_asset_features)
+        asset_vectors = {"none": zero_asset}
+        for my_item in available_items:
+            item_key = str(my_item).strip().lower() if my_item else "none"
+            if item_key in asset_vectors:
                 continue
+            if item_key != "none" and item_key in self.assets_df.index:
+                asset_value = self.assets_df.loc[item_key].values
+                asset_vectors[item_key] = (
+                    asset_value[0].astype(float)
+                    if getattr(asset_value, "ndim", 1) > 1
+                    else asset_value.astype(float)
+                )
+            else:
+                asset_vectors[item_key] = zero_asset
 
-            # Extract Player Biological Profile (188 dimensions)
-            my_bio = (
-                self.master_df.loc[my_id, bio_feature_cols].values.astype(float).copy()
-            )
-
-            # Loop through items the player could hold
-            # Build prediction vectors for every possible player combination against the enemy
-        for my_id in available_pool:
-            if my_id not in self.master_df.index:
+        enemy_asset_vectors = {}
+        for _, enemy_item in valid_enemy_team:
+            item_key = str(enemy_item).strip().lower() if enemy_item else "none"
+            if item_key in enemy_asset_vectors:
                 continue
-            my_bio = (
-                self.master_df.loc[[my_id], bio_feature_cols].values[0].astype(float)
-            )
+            if item_key != "none" and item_key in self.assets_df.index:
+                enemy_asset_vectors[item_key] = (
+                    self.assets_df.loc[[item_key]].values[0].astype(float)
+                )
+            else:
+                enemy_asset_vectors[item_key] = zero_asset
+
+        for my_id in valid_pool:
+            my_bio = player_bios[my_id]
 
             for my_item in available_items:
                 p_item_clean = str(my_item).strip().lower() if my_item else "none"
+                my_asset = asset_vectors[p_item_clean]
 
-                if p_item_clean != "none" and (
-                    p_item_clean in self.assets_df.index or int(p_item_clean)
-                    if p_item_clean.isdigit()
-                    else False in self.assets_df.index
-                ):
-                    my_asset = self.assets_df.loc[
-                        int(p_item_clean) if p_item_clean.isdigit() else p_item_clean
-                    ].values
-                    if my_asset.ndim > 1:
-                        my_asset = my_asset[0]
-                else:
-                    my_asset = np.zeros(num_asset_features)
-
-                for enemy_id, enemy_item in enemy_team:
-                    if enemy_id not in self.master_df.index:
-                        continue
-
+                for enemy_id, enemy_item in valid_enemy_team:
                     cache_key = (
                         int(my_id),
                         str(my_item),
@@ -94,19 +110,11 @@ class PokemonGeneticOptimizer:
                     if cache_key in self._matchup_cache:
                         continue
 
-                    enemy_bio = (
-                        self.master_df.loc[[enemy_id], bio_feature_cols]
-                        .values[0]
-                        .astype(float)
+                    enemy_bio = enemy_bios[enemy_id]
+                    e_item_clean = (
+                        str(enemy_item).strip().lower() if enemy_item else "none"
                     )
-
-                    e_item_clean = str(enemy_item).strip().lower() if enemy_item else ""
-                    if e_item_clean and e_item_clean in self.assets_df.index:
-                        enemy_asset = (
-                            self.assets_df.loc[[e_item_clean]].values[0].astype(float)
-                        )
-                    else:
-                        enemy_asset = np.zeros(num_asset_features)
+                    enemy_asset = enemy_asset_vectors[e_item_clean]
 
                     row = np.concatenate([my_bio, my_asset, enemy_bio, enemy_asset])
 
@@ -127,7 +135,7 @@ class PokemonGeneticOptimizer:
             log.info("All 876-dimensional combinations pre-computed in cache")
 
         def random_teammate():
-            p_id = int(np.random.choice(available_pool))
+            p_id = int(np.random.choice(valid_pool))
             p_item = str(np.random.choice(available_items))
             return (p_id, p_item)
 

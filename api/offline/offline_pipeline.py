@@ -30,17 +30,16 @@ def run_offline():
         checker.run_validation()
         return
 
-    scraper = PokemonDataScraper()
-    cleaner = PokemonDataCleaner("pokemon")
-
     # Step 1: Collecting Data
     log.info("Collecting data")
+    scraper = PokemonDataScraper()
     trainers_raw = scraper.scrape_trainers()
     items_table, berries_table = scraper.scrape_items_and_berries()
     abilities_raw = scraper.scrape_abilities()[0]
 
     # Step 2: Data Cleaning & Preprocessing
     log.info("Data cleaning")
+    cleaner = PokemonDataCleaner("pokemon")
     trainers_data = cleaner.clean_trainers_and_held_items(trainers_raw)
     items_df = cleaner.clean_items(items_table)
     berries_df = cleaner.clean_berries(berries_table)
@@ -52,6 +51,7 @@ def run_offline():
     )
 
     # Step 3: EDA
+    log.info("EDA")
     eda = PokemonExploratoryAnalyzer()
     eda.plot_type_distribution(pokemon_df)
     eda.plot_stat_correlations(pokemon_df)
