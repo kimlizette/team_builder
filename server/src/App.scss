@@ -119,14 +119,22 @@
   }
   
   .team-option-dropdown {
-    min-width: 200px;
-    flex-shrink: 0;
+      min-width: 200px;
+      flex-shrink: 0;
+    }
   }
-}
-
-.team-grid {
-  margin-top: 1rem;
-}
+  
+  .loading-container {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 300px;
+    padding: 2rem;
+  }
+  
+  .team-grid {
+    margin-top: 1rem;
+  }
 
 .pokemon-card {
   background: linear-gradient(135deg, #f3f4f6 0%, #e5e7eb 100%);
@@ -183,6 +191,19 @@
   flex-wrap: wrap;
   gap: 0.5rem;
   justify-content: center;
+  
+  // Apply custom type colors here too
+  .type-electric {
+    background-color: #f7d02c !important;
+    color: #1f2937 !important;
+    border-color: #f7d02c !important;
+  }
+
+  .type-fighting {
+    background-color: #ff8c00 !important;
+    color: #ffffff !important;
+    border-color: #ff8c00 !important;
+  }
 }
 
 .pokemon-moves {
@@ -366,6 +387,19 @@
   flex-wrap: wrap;
   gap: 0.25rem;
   justify-content: center;
+}
+
+// Custom Pokemon type colors
+.type-electric {
+  background-color: #f7d02c !important;
+  color: #1f2937 !important;
+  border-color: #f7d02c !important;
+}
+
+.type-fighting {
+  background-color: #ff8c00 !important;
+  color: #ffffff !important;
+  border-color: #ff8c00 !important;
 }
 
 // Responsive adjustments

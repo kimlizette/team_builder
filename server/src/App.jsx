@@ -140,6 +140,8 @@ function App() {
     }
 
     setLoading(true);
+    setGeneratedTeam(null); // Clear previous team
+    setSelectedTeamOption(null); // Clear selected team option
     try {
       let payload = {
         starter: selectedStarter.pokedex_id
@@ -158,10 +160,10 @@ function App() {
           // Map rival encounters to rival1, rival2, etc.
           const rivalMapping = {
             'May/Brendan - Route 103': 'rival1',
-            'May/Brendan - Route 110': 'rival2',
-            'May/Brendan - Route 119': 'rival3',
-            'May/Brendan - Lilycove City': 'rival4',
-            'May/Brendan - Route 120 (Final)': 'rival5'
+            'May/Brendan - Route 104': 'rival2',
+            'May/Brendan - Route 110': 'rival3',
+            'May/Brendan - Route 119': 'rival4',
+            'May/Brendan - Lilycove City': 'rival5',
           };
           simplifiedEncounter = rivalMapping[encounterName] || 'rival1';
         } else {
@@ -198,13 +200,14 @@ function App() {
   };
 
   const getTypeColor = (type) => {
+    // Use neutral colors for Carbon tags, actual colors will be applied via CSS
     const colors = {
       'Fire': 'red',
       'Water': 'blue',
       'Grass': 'green',
-      'Electric': 'yellow',
+      'Electric': 'outline',     // Will style with CSS for yellow
       'Psychic': 'magenta',
-      'Fighting': 'orange',
+      'Fighting': 'outline',     // Will style with CSS for orange
       'Normal': 'gray',
       'Flying': 'cyan',
       'Ground': 'warm-gray',
@@ -214,8 +217,8 @@ function App() {
       'Steel': 'cool-gray',
       'Ice': 'cyan',
       'Dragon': 'purple',
-      'Dark': 'gray',
-      'Poison': 'purple'
+      'Dark': 'high-contrast',
+      'Poison': 'magenta'
     };
     return colors[type] || 'gray';
   };
@@ -241,6 +244,7 @@ function App() {
                   items={starters}
                   itemToString={(item) => (item ? item.text : '')}
                   onChange={({ selectedItem }) => setSelectedStarter(selectedItem)}
+                  disabled={loading}
                 />
               </div>
 
@@ -252,7 +256,7 @@ function App() {
                   items={encounters}
                   itemToString={(item) => (item ? item.text : '')}
                   onChange={({ selectedItem }) => setSelectedEncounter(selectedItem)}
-                  disabled={!selectedStarter}
+                  disabled={!selectedStarter || loading}
                 />
               </div>
 
@@ -286,7 +290,7 @@ function App() {
                       itemToString={(item) => (item ? item.text : '')}
                       selectedItem={selectedPokemonToAdd}
                       onChange={({ selectedItem }) => setSelectedPokemonToAdd(selectedItem)}
-                      disabled={customTeam.length >= 6}
+                      disabled={customTeam.length >= 6 || loading}
                       shouldFilterItem={({ item, inputValue }) => {
                         if (!inputValue) return true;
                         return item.text.toLowerCase().includes(inputValue.toLowerCase());
@@ -295,7 +299,7 @@ function App() {
                     <Button
                       renderIcon={Add}
                       onClick={handleAddPokemon}
-                      disabled={!selectedPokemonToAdd || customTeam.length >= 6}
+                      disabled={!selectedPokemonToAdd || customTeam.length >= 6 || loading}
                       className="add-pokemon-button"
                     >
                       Add Pokemon ({customTeam.length}/6)
@@ -318,6 +322,23 @@ function App() {
                             />
                             <div className="pokemon-number">#{pokemon.pokedex_id}</div>
                             <h5 className="pokemon-card-name">{pokemon.name}</h5>
+                            {pokemon.type && (
+                              <div className="pokemon-card-types">
+                                {pokemon.type.map((type, typeIdx) => {
+                                  const capitalizedType = type.charAt(0).toUpperCase() + type.slice(1);
+                                  return (
+                                    <Tag
+                                      key={typeIdx}
+                                      type={getTypeColor(capitalizedType)}
+                                      size="sm"
+                                      className={`type-${capitalizedType.toLowerCase()}`}
+                                    >
+                                      {capitalizedType}
+                                    </Tag>
+                                  );
+                                })}
+                              </div>
+                            )}
                             <Button
                               kind="danger--ghost"
                               size="sm"
@@ -363,7 +384,12 @@ function App() {
                         <p className="pokemon-card-level">Level {pokemon.level}</p>
                         <div className="pokemon-card-types">
                           {pokemon.type.map((type, typeIdx) => (
-                            <Tag key={typeIdx} type={getTypeColor(type)} size="sm">
+                            <Tag
+                              key={typeIdx}
+                              type={getTypeColor(type)}
+                              size="sm"
+                              className={`type-${type.toLowerCase()}`}
+                            >
                               {type}
                             </Tag>
                           ))}
@@ -390,13 +416,13 @@ function App() {
           </Column>
 
           {/* Generated Team Section */}
-          {generatedTeam && (
+          {(generatedTeam || loading) && (
             <>
               <Column lg={16} md={8} sm={4}>
                 <Tile className="team-tile">
                   <div className="team-header">
                     <h3 className="section-title">Your Generated Team</h3>
-                    {generatedTeam.teams && generatedTeam.teams.length > 0 && (
+                    {generatedTeam && generatedTeam.teams && generatedTeam.teams.length > 0 && (
                       <Dropdown
                         id="team-option-dropdown"
                         titleText=""
@@ -406,12 +432,15 @@ function App() {
                         selectedItem={selectedTeamOption}
                         onChange={({ selectedItem }) => setSelectedTeamOption(selectedItem)}
                         className="team-option-dropdown"
+                        disabled={loading}
                       />
                     )}
                   </div>
                   {loading ? (
-                    <Loading description="Generating team..." withOverlay={false} />
-                  ) : (
+                    <div className="loading-container">
+                      <Loading description="Generating team..." withOverlay={false} />
+                    </div>
+                  ) : generatedTeam ? (
                     <Grid className="team-grid">
                       {selectedTeamOption && generatedTeam.teams[selectedTeamOption.id].team.map((pokemon, idx) => (
                         <Column lg={5} md={4} sm={4} key={idx}>
@@ -429,7 +458,12 @@ function App() {
                             <h4 className="pokemon-name">{pokemon.name}</h4>
                             <div className="pokemon-types">
                               {pokemon.type.map((type, typeIdx) => (
-                                <Tag key={typeIdx} type={getTypeColor(type)} size="sm">
+                                <Tag
+                                  key={typeIdx}
+                                  type={getTypeColor(type)}
+                                  size="sm"
+                                  className={`type-${type.toLowerCase()}`}
+                                >
                                   {type}
                                 </Tag>
                               ))}
@@ -438,12 +472,14 @@ function App() {
                         </Column>
                       ))}
                     </Grid>
-                  )}
+                  ) : null}
                 </Tile>
               </Column>
 
               {/* Items, Berries, and Tips Section */}
-              <Column lg={5} md={4} sm={4}>
+              {generatedTeam && (
+                <>
+                  <Column lg={5} md={4} sm={4}>
                 <Tile className="info-tile">
                   <h4 className="subsection-title">Recommended Items</h4>
                   <ul className="info-list">
@@ -474,7 +510,9 @@ function App() {
                     ))}
                   </ul>
                 </Tile>
-              </Column>
+                  </Column>
+                </>
+              )}
             </>
           )}
         </Grid>

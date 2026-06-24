@@ -36,7 +36,8 @@ app.get('/api/encounters', (req, res) => {
 // Pokemon Emerald Hoenn Regional Dex - 202 Pokemon (English names only)
 app.get('/api/pokemon', (req, res) => {
   try {
-    const pokemonCsv = fs.readFileSync(path.join(__dirname, '..', '..', 'api', 'dataset', 'pokemon.csv'), 'utf8');
+    // Read from pokemon_clean.csv which has type information
+    const pokemonCsv = fs.readFileSync(path.join(__dirname, '..', '..', 'api', 'output', 'pokemon_clean.csv'), 'utf8');
     const lines = pokemonCsv.split('\n');
     const headers = lines[0].split(',');
     
@@ -46,36 +47,31 @@ app.get('/api/pokemon', (req, res) => {
     
     for (let i = 1; i < lines.length; i++) {
       if (lines[i].trim()) {
-        // Parse CSV line properly handling quoted fields
-        const row = [];
-        let current = '';
-        let inQuotes = false;
+        const row = lines[i].split(',');
         
-        for (let char of lines[i]) {
-          if (char === '"') {
-            inQuotes = !inQuotes;
-          } else if (char === ',' && !inQuotes) {
-            row.push(current.trim());
-            current = '';
-          } else {
-            current += char;
-          }
-        }
-        row.push(current.trim()); // Add last field
+        // Column indices from pokemon_clean.csv:
+        // 0: pokedex_number, 1: name, 2: type1, 3: type2
+        const pokedexNumber = row[0];
+        const name = row[1];
+        const type1 = row[2];
+        const type2 = row[3];
         
-        // Get name and pokedex_number from correct column indices
-        const name = row[30]; // name is at index 30
-        const pokedexNumber = row[32]; // pokedex_number is at index 32
-        
-        if (pokedexNumber && name && !name.includes('フ') && !name.includes('ジ') && hoennDexIds.includes(parseInt(pokedexNumber))) {
+        if (pokedexNumber && name && hoennDexIds.includes(parseInt(pokedexNumber))) {
           const id = parseInt(pokedexNumber);
           // Only add if not already in map (removes duplicates)
           if (!pokemonMap.has(id)) {
+            // Build types array, filtering out empty type2
+            const types = [type1];
+            if (type2 && type2.trim()) {
+              types.push(type2);
+            }
+            
             pokemonMap.set(id, {
               id: pokedexNumber,
               text: `#${pokedexNumber} - ${name}`,
               pokedex_id: pokedexNumber,
-              name: name
+              name: name,
+              type: types
             });
           }
         }
