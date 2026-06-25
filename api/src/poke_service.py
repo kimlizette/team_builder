@@ -16,7 +16,7 @@ ai_assets_path: Path = Path("storage")
 
 # AI Assets
 log.debug("Loading AI assets")
-model = load_model(ai_assets_path / "matchup_evaluator.h5", compile=False)
+model = load_model(ai_assets_path / "matchup_evaluator.keras", compile=False)
 scaler = joblib.load(ai_assets_path / "stat_scaler.pkl")
 
 
@@ -164,15 +164,15 @@ def run_team_generation_pipeline(
     types_clean_track = types_df.reset_index(drop=True)
     pokemon_df = pd.concat([pokemon_clean_track, types_clean_track], axis=1)
 
-    ability_cols = [
+    feature_cols = [
         col
         for col in master_df.columns
-        if col.startswith("ability_") or col == "pokedex_number"
+        if col.startswith("ability_")
+        or col.startswith("move_")
+        or col == "pokedex_number"
     ]
-    ability_features_sub = master_df[ability_cols]
-    pokemon_df = pd.merge(
-        pokemon_df, ability_features_sub, on="pokedex_number", how="left"
-    )
+    features_sub = master_df[feature_cols]
+    pokemon_df = pd.merge(pokemon_df, features_sub, on="pokedex_number", how="left")
 
     pokemon_df["pokedex_number"] = pokemon_df["pokedex_number"].astype(int)
     pokemon_df = pokemon_df.set_index("pokedex_number", drop=False)

@@ -21,7 +21,7 @@ class PokemonNNTrainer:
         self.y_out_file = self.storage_dir / "y_offline_train.npy"
 
         # Configuration hyper-parameters
-        self.input_shape = (226,)
+        self.input_shape = (326,)
         self.test_size = 0.2
         self.random_state = 42
 
@@ -35,33 +35,29 @@ class PokemonNNTrainer:
         X = np.load(self.X_out_file)
         y = np.load(self.y_out_file)
 
-        # Train/Validation Split
         X_train, X_val, y_train, y_val = train_test_split(
             X, y, test_size=self.test_size, random_state=self.random_state
         )
 
-        # Player 1 stats are indices [0:6], Player 2 stats are indices [23:29]
         X_train[:, 0:6] = self.scaler.fit_transform(X_train[:, 0:6])
-        X_train[:, 113:119] = self.scaler.transform(X_train[:, 113:119])
+        X_train[:, 163:169] = self.scaler.transform(X_train[:, 163:169])
 
         X_val[:, 0:6] = self.scaler.transform(X_val[:, 0:6])
-        X_val[:, 113:119] = self.scaler.transform(X_val[:, 113:119])
+        X_val[:, 163:169] = self.scaler.transform(X_val[:, 163:169])
 
-        # Cache the calibrated scaler instance immediately
         scaler_out = self.storage_dir / "stat_scaler.pkl"
         joblib.dump(self.scaler, scaler_out)
 
         return X_train, X_val, y_train, y_val
 
     def build_model(self) -> Sequential:
-        """Assembles the Keras deep sequential layers blueprint."""
         log.info("Constructing network layer configurations")
         model = Sequential(
             [
                 Input(shape=self.input_shape),
-                Dense(128, activation="relu"),
+                Dense(256, activation="relu"),  # Boosted from 128
                 Dropout(0.1),
-                Dense(64, activation="relu"),
+                Dense(128, activation="relu"),  # Boosted from 64
                 Dropout(0.1),
                 Dense(32, activation="relu"),
                 Dense(1, activation="sigmoid"),
@@ -101,7 +97,7 @@ class PokemonNNTrainer:
         )
 
         # Save weights binaries
-        model_out = self.storage_dir / "matchup_evaluator.h5"
+        model_out = self.storage_dir / "matchup_evaluator.keras"
         self.model.save(model_out)
 
     def plot_learning_curves(self):

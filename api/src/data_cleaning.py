@@ -159,7 +159,7 @@ class PokemonDataCleaner:
             .reset_index(drop=True)
         )
 
-    def clean_attacks(self, table_element) -> pd.DataFrame:
+    def clean_moves(self, table_element) -> pd.DataFrame:
         extracted: list[dict] = []
         for row in table_element.find_all("tr")[1:]:
             cells = row.find_all("td")
@@ -180,15 +180,23 @@ class PokemonDataCleaner:
                     }
                 )
 
-        attacks_df = pd.DataFrame(extracted)
-        attacks_df["name"] = self.normalise_text("name", attacks_df)
-        attacks_df["type"] = self.normalise_text("type", attacks_df)
-        attacks_df["effect"] = self.normalise_text("effect", attacks_df)
-        return attacks_df
+        moves_df = pd.DataFrame(extracted)
+        moves_df["name"] = self.normalise_text("name", moves_df)
+        moves_df["type"] = self.normalise_text("type", moves_df)
+        moves_df["effect"] = self.normalise_text("effect", moves_df)
 
-    def clean_pokemon(self, abilities_df: pd.DataFrame) -> pd.DataFrame:
+        moves_df["effect"] = moves_df["effect"].str.replace("2", "two", regex=False)
+        moves_df["effect"] = moves_df["effect"].str.replace("3", "three", regex=False)
+        moves_df["effect"] = moves_df["effect"].str.replace("4", "four", regex=False)
+        moves_df["effect"] = moves_df["effect"].str.replace("5", "five", regex=False)
+        return moves_df.drop(columns=["cat"])
+
+    def clean_pokemon(
+        self, abilities_df: pd.DataFrame, moves_df: pd.DataFrame
+    ) -> pd.DataFrame:
         pokemon_df = self._clean_pokemon_base_dataset()
-        return self._filter_generation_abilities(pokemon_df, abilities_df)
+        pokemon_df = self._filter_generation_abilities(pokemon_df, abilities_df)
+        return self._map_moves_by_type(pokemon_df, moves_df)
 
     def _clean_pokemon_base_dataset(self):
         pokemon_df: pd.DataFrame = helper.csv_to_df(self.pokemon_file)
@@ -208,7 +216,7 @@ class PokemonDataCleaner:
 
         # Normalise text columns
         pokemon_df["name"] = self.normalise_text("name", pokemon_df)
-        pokemon_df["abilities"] = self.normalise_text("abilities", pokemon_df)
+        pokemon_df["abilities"] = pokemon_df["abilities"].str.lower()
         pokemon_df["type1"] = self.normalise_text("type1", pokemon_df)
         pokemon_df["type2"] = self.normalise_text("type2", pokemon_df)
 
@@ -224,6 +232,34 @@ class PokemonDataCleaner:
         # Order columns
         new_order = constants.NEW_COLUMN_ORDER
         return pokemon_df[new_order]
+
+    def _map_moves_by_type(
+        self, pokemon_df: pd.DataFrame, moves_df: pd.DataFrame
+    ) -> pd.DataFrame:
+        type_to_attacks = {}
+        for _, row in moves_df.iterrows():
+            move_type = str(row.get("type", "")).strip().lower()
+            move_name = str(row.get("name", "")).strip()
+
+            if move_type and move_name:
+                if move_type not in type_to_attacks:
+                    type_to_attacks[move_type] = []
+                type_to_attacks[move_type].append(move_name)
+
+        def get_attacks_for_pokemon(p_row):
+            t1 = str(p_row.get("type1", "")).strip().lower()
+            t2 = str(p_row.get("type2", "")).strip().lower()
+            combined_attacks = []
+
+            if t1 in type_to_attacks:
+                combined_attacks.extend(type_to_attacks[t1])
+            if t2 in type_to_attacks and t2 != t1 and t2 not in ["none", "", "nan"]:
+                combined_attacks.extend(type_to_attacks[t2])
+
+            return combined_attacks
+
+        pokemon_df["moves"] = pokemon_df.apply(get_attacks_for_pokemon, axis=1)
+        return pokemon_df
 
     def _filter_generation_abilities(
         self, pokemon_df: pd.DataFrame, abilities_df: pd.DataFrame
@@ -302,10 +338,12 @@ class PokemonDataCleaner:
         items: pd.DataFrame,
         berries: pd.DataFrame,
         abilities: pd.DataFrame,
+        moves: pd.DataFrame,
         trainers: list,
     ):
         helper.df_to_csv(pokemon, "pokemon_clean")
         helper.df_to_csv(items, "items_clean")
         helper.df_to_csv(berries, "berries_clean")
         helper.df_to_csv(abilities, "abilities_clean")
+        helper.df_to_csv(moves, "moves_clean")
         helper.dict_to_json(trainers, "trainers_clean")

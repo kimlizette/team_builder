@@ -17,7 +17,7 @@ class PipelineSanityChecker:
     def run_validation(self) -> float:
         log.info("Initialising model sanity check deployment")
 
-        model_path = self.storage_dir / "matchup_evaluator.h5"
+        model_path = self.storage_dir / "matchup_evaluator.keras"
         scaler_path = self.storage_dir / "stat_scaler.pkl"
 
         if not model_path.exists() or not scaler_path.exists():

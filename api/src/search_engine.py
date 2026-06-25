@@ -41,7 +41,11 @@ class PokemonGeneticOptimizer:
         ability_cols = [
             col for col in self.master_df.columns if col.startswith("ability_")
         ]
-        bio_feature_cols = constants.STATS_COLS + constants.TYPE_COLS + ability_cols
+        move_cols = [col for col in self.master_df.columns if col.startswith("move_")]
+
+        bio_feature_cols = (
+            constants.STATS_COLS + constants.TYPE_COLS + ability_cols + move_cols
+        )
         num_asset_features = self.assets_df.shape[1]
 
         valid_pool = [pid for pid in available_pool if pid in self.master_df.index]

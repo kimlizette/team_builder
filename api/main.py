@@ -16,7 +16,7 @@ ai_assets_path: Path = Path("storage")
 
 # AI Assets
 log.debug("Loading AI assets")
-model = load_model(ai_assets_path / "matchup_evaluator.h5", compile=False)
+model = load_model(ai_assets_path / "matchup_evaluator.keras", compile=False)
 scaler = joblib.load(ai_assets_path / "stat_scaler.pkl")
 
 

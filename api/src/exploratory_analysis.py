@@ -99,14 +99,17 @@ class PokemonExploratoryAnalyzer:
         plt.close()
 
     def generate_description_wordcloud(
-        self, text_df: pd.DataFrame, title_context: str = "Dataset Items"
+        self,
+        text_df: pd.DataFrame,
+        title: str,
+        column_name: str = "description",
     ):
-        log.debug(f"Generating WordCloud visual for {title_context} Descriptions")
-        if "description" not in text_df.columns or text_df.empty:
-            log.warning(f"Insufficient text for {title_context}. Skipping WordCloud.")
+        log.debug(f"Generating WordCloud visual for {title} Descriptions")
+        if column_name not in text_df.columns or text_df.empty:
+            log.warning(f"Insufficient text for {title}. Skipping WordCloud.")
             return
 
-        combined_text = " ".join(text_df["description"].astype(str).tolist())
+        combined_text = " ".join(text_df[column_name].astype(str).tolist())
 
         # Initialize wordcloud configurations parameters
         wordcloud = WordCloud(
@@ -120,10 +123,10 @@ class PokemonExploratoryAnalyzer:
         plt.imshow(wordcloud, interpolation="bilinear")
         plt.axis("off")
         plt.title(
-            f"WordCloud for {title_context} Descriptions",
+            f"WordCloud for {title} Descriptions",
             fontsize=14,
         )
         plt.tight_layout()
-        filename = f"wordcloud_{title_context.lower()}.png"
+        filename = f"wordcloud_{title.lower()}.png"
         plt.savefig(self.storage_dir / filename, dpi=300)
         plt.close()

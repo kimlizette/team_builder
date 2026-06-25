@@ -11,7 +11,7 @@ class PokemonDataScraper:
         self.opponents_url: str = "https://pokemondb.net/emerald/gymleaders-elitefour"
         self.items_berries_url: str = "https://bulbapedia.bulbagarden.net/wiki/List_of_items_by_pocket_in_Pok%C3%A9mon_Ruby,_Sapphire,_and_Emerald"
         self.abilities_url: str = "https://pokemondb.net/ability#gen=3"
-        self.attacks_url = "https://pokemondb.net/move/generation/3"
+        self.moves_url = "https://pokemondb.net/move/generation/3"
 
     def scrape_trainers(self) -> list:
         try:
@@ -90,7 +90,7 @@ class PokemonDataScraper:
 
     def scrape_moves(self) -> list:
         try:
-            response = requests.get(self.attacks_url)
+            response = requests.get(self.moves_url)
             response.raise_for_status()
 
             soup = BeautifulSoup(response.text, "html.parser")

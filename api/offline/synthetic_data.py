@@ -85,6 +85,8 @@ class PokemonMatchupGenerator:
         master_df: pd.DataFrame = helper.csv_to_df(master_file)
         items_tfidf = helper.csv_to_df("items_vect")
         berries_tfidf = helper.csv_to_df("berries_vect")
+        moves_features = helper.csv_to_df("moves_vect")
+        moves_features.index = moves_features.index.astype(str).str.strip().str.lower()
 
         items_tfidf.columns = range(items_tfidf.shape[1])
         berries_tfidf.columns = range(berries_tfidf.shape[1])
@@ -100,7 +102,11 @@ class PokemonMatchupGenerator:
         master_df.columns = master_df.columns.astype(str)
 
         ability_cols = [col for col in master_df.columns if col.startswith("ability_")]
-        bio_feature_cols = constants.STATS_COLS + constants.TYPE_COLS + ability_cols
+        move_cols = [col for col in master_df.columns if col.startswith("move_")]
+
+        bio_feature_cols = (
+            constants.STATS_COLS + constants.TYPE_COLS + ability_cols + move_cols
+        )
 
         all_bios = master_df[bio_feature_cols].values.astype(float)
         all_stats = master_df[constants.STATS_COLS].values.astype(float)
@@ -112,7 +118,9 @@ class PokemonMatchupGenerator:
         defense_index = constants.STATS_COLS.index("defense")
         sp_defense_index = constants.STATS_COLS.index("sp_defense")
 
-        log.info(f"Assembling {num_samples} synthetic 226-dimensional battle matchups")
+        log.info(
+            f"Assembling {num_samples} synthetic multi-dimensional battle matchups"
+        )
 
         for i in range(num_samples):
             idx1 = np.random.randint(0, len(master_df))
@@ -175,5 +183,3 @@ class PokemonMatchupGenerator:
 
         np.save(f"storage/{self.X_out_file}.npy", X_matrix)
         np.save(f"storage/{self.y_out_file}.npy", y_matrix)
-
-        log.info("✓ 226-dimension dataset successfully saved to disk!")
