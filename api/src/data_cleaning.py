@@ -85,11 +85,14 @@ class PokemonDataCleaner:
         for row in table.find_all("tr")[1:]:
             cells = row.find_all("td")
             if len(cells) >= 4:
+                description = cells[3].get_text(" ", strip=True)
+                if "contests" in description.lower():
+                    continue
                 extracted.append(
                     {
                         "id": cells[0].get_text(" ", strip=True),
                         "name": cells[2].get_text(" ", strip=True),
-                        "description": cells[3].get_text(" ", strip=True),
+                        "description": description,
                     }
                 )
         return pd.DataFrame(extracted)

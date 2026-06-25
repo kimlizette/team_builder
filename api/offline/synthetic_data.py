@@ -1,6 +1,7 @@
 import numpy as np
 import pandas as pd
 import logging
+import ast
 from src import constants, helper
 
 logging.basicConfig(level=logging.INFO)
@@ -12,6 +13,7 @@ class PokemonMatchupGenerator:
         self.type_matrix = self._build_generation_3_type_matrix()
         self.X_out_file = "X_offline_train"
         self.y_out_file = "y_offline_train"
+        self._pokemon_move_types_lookup = []
 
     def _build_generation_3_type_matrix(self) -> np.ndarray:
         num_types = len(constants.TYPE_COLS)
@@ -77,6 +79,10 @@ class PokemonMatchupGenerator:
 
         return matrix
 
+    def _get_pokemon_move_types(self, idx: int) -> list[int]:
+        """Returns the pre-computed list of unique element type indices available to this Pokémon."""
+        return self._pokemon_move_types_lookup[idx]
+
     def generate_dataset(
         self,
         master_file: str,
@@ -118,6 +124,34 @@ class PokemonMatchupGenerator:
         defense_index = constants.STATS_COLS.index("defense")
         sp_defense_index = constants.STATS_COLS.index("sp_defense")
 
+        type_name_to_idx = {
+            t_col.replace("type_", "").lower(): idx
+            for idx, t_col in enumerate(constants.TYPE_COLS)
+        }
+
+        moves_df = helper.csv_to_df("moves_clean")
+
+        self._pokemon_move_types_lookup = []
+        for _, row in master_df.iterrows():
+            attacks = row.get("type_attacks_list", [])
+            if isinstance(attacks, str):
+                try:
+                    attacks = ast.literal_eval(attacks)
+                except (ValueError, SyntaxError):
+                    attacks = []
+
+            move_types_for_this_pkmn = set()
+            for attack_name in attacks:
+                match = moves_df[
+                    moves_df["name"].str.lower() == str(attack_name).lower()
+                ]
+                if not match.empty:
+                    m_type = str(match.iloc[0]["type"]).strip().lower()
+                    if m_type in type_name_to_idx:
+                        move_types_for_this_pkmn.add(type_name_to_idx[m_type])
+
+            self._pokemon_move_types_lookup.append(list(move_types_for_this_pkmn))
+
         log.info(
             f"Assembling {num_samples} synthetic multi-dimensional battle matchups"
         )
@@ -147,33 +181,57 @@ class PokemonMatchupGenerator:
 
             speed_diff = (p1_stats[speed_index] - p2_stats[speed_index]) * 0.01
 
-            p1_active_types = np.where(p1_types == 1)[0]
-            p2_active_types = np.where(p2_types == 1)[0]
-
             p1_modifier = 1.0
-            for t1 in p1_active_types:
-                for t2 in p2_active_types:
-                    p1_modifier *= self.type_matrix[t1, t2]
+            p1_available_move_types = self._get_pokemon_move_types(
+                idx1
+            )  # Pull from your cleaned type_attacks_list
+            p2_body_types = np.where(p2_types == 1)[0]
+
+            if p1_available_move_types:
+                p1_modifier = max(
+                    [
+                        np.prod(
+                            [
+                                self.type_matrix[m_type, b_type]
+                                for b_type in p2_body_types
+                            ]
+                        )
+                        for m_type in p1_available_move_types
+                    ]
+                )
 
             p2_modifier = 1.0
-            for t2 in p2_active_types:
-                for t1 in p1_active_types:
-                    p2_modifier *= self.type_matrix[t2, t1]
+            p2_available_move_types = self._get_pokemon_move_types(idx2)
+            p1_body_types = np.where(p1_types == 1)[0]
 
-            type_edge = p1_modifier - p2_modifier
+            if p2_available_move_types:
+                p2_modifier = max(
+                    [
+                        np.prod(
+                            [
+                                self.type_matrix[m_type, b_type]
+                                for b_type in p1_body_types
+                            ]
+                        )
+                        for m_type in p2_available_move_types
+                    ]
+                )
 
-            p1_dmg = (p1_stats[attack_index] + p1_stats[sp_attack_index]) - (
-                p2_stats[defense_index] + p2_stats[sp_defense_index]
-            )
-            p2_dmg = (p2_stats[attack_index] + p2_stats[sp_attack_index]) - (
-                p1_stats[defense_index] + p1_stats[sp_defense_index]
-            )
-            stat_edge = (p1_dmg - p2_dmg) * 0.005
+            p1_max_atk = max(p1_stats[attack_index], p1_stats[sp_attack_index])
+            p1_min_def = min(p2_stats[defense_index], p2_stats[sp_defense_index])
 
-            total_raw_score = speed_diff + (type_edge * 1.5) + stat_edge
+            p2_max_atk = max(p2_stats[attack_index], p2_stats[sp_attack_index])
+            p2_min_def = min(p1_stats[defense_index], p1_stats[sp_defense_index])
+
+            p1_final_dmg = p1_max_atk * p1_modifier - p2_min_def
+            p2_final_dmg = p2_max_atk * p2_modifier - p1_min_def
+
+            stat_edge = (p1_final_dmg - p2_final_dmg) * 0.015
+
+            total_raw_score = speed_diff + stat_edge
             y_advantage = 1 / (1 + np.exp(-total_raw_score))
 
-            combined_row = np.concatenate([p1_bio, p1_asset, p2_bio, p2_asset])
+            combined_row = np.concatenate([p1_bio, p2_bio, p1_asset, p2_asset])
 
             X_data.append(combined_row)
             y_data.append(y_advantage)

@@ -55,10 +55,10 @@ class PokemonNNTrainer:
         model = Sequential(
             [
                 Input(shape=self.input_shape),
-                Dense(256, activation="relu"),  # Boosted from 128
-                Dropout(0.1),
-                Dense(128, activation="relu"),  # Boosted from 64
-                Dropout(0.1),
+                Dense(128, activation="relu"),
+                Dropout(0.3),  # Increased to prevent memorization
+                Dense(64, activation="relu"),
+                Dropout(0.3),  # Increased
                 Dense(32, activation="relu"),
                 Dense(1, activation="sigmoid"),
             ]

@@ -31,8 +31,8 @@ class PokemonGeneticOptimizer:
         available_pool: list[int],
         enemy_team: list[tuple[int, str]],
         available_items: list[str],
-        generations: int = 15,
-        pop_size: int = 30,
+        generations: int = 40,
+        pop_size: int = 50,
     ) -> list[list[tuple[int, str]]]:
 
         missing_matchup_rows = []
@@ -123,7 +123,7 @@ class PokemonGeneticOptimizer:
                     row = np.concatenate([my_bio, my_asset, enemy_bio, enemy_asset])
 
                     row[0:6] = self.scaler.transform([row[0:6]])[0]
-                    row[113:119] = self.scaler.transform([row[113:119]])[0]
+                    row[163:169] = self.scaler.transform([row[163:169]])[0]
 
                     missing_matchup_rows.append(row)
                     missing_matchup_keys.append(cache_key)
@@ -158,17 +158,38 @@ class PokemonGeneticOptimizer:
         ):
             scores = []
             for team in population:
-                team_fitness = 0.0
-                for my_id, my_item in team:
-                    for enemy_id, enemy_item in enemy_team:
-                        cache_key = (
-                            int(my_id),
-                            str(my_item),
-                            int(enemy_id),
-                            str(enemy_item),
+                # 1. Pre-calculate individual matchup scores using a fast list comprehension
+                matchup_scores = [
+                    sum(
+                        self._matchup_cache.get(
+                            (int(my_id), str(my_item), int(enemy_id), str(enemy_item)),
+                            0.0,
                         )
-                        team_fitness += self._matchup_cache.get(cache_key, 0.0)
-                scores.append(team_fitness)
+                        for enemy_id, enemy_item in enemy_team
+                    )
+                    for my_id, my_item in team
+                ]
+
+                # 2. Extract metrics safely
+                base_sum = sum(matchup_scores)
+                worst_performer = min(matchup_scores) if matchup_scores else 0.0
+
+                # 3. Apply the cutthroat penalty evaluation
+                if worst_performer < 0.4:
+                    team_fitness = base_sum * 0.1
+                else:
+                    team_fitness = base_sum * worst_performer
+
+                # 4. Count items and apply overkill penalty
+                item_count = sum(
+                    1
+                    for _, my_item in team
+                    if str(my_item).strip().lower() not in ["none", ""]
+                )
+                if item_count > 2:
+                    team_fitness -= (item_count - 2) * 1.5
+
+                scores.append(max(0.0, team_fitness))
 
             ranked_indices = np.argsort(scores)[::-1]
             population = [population[i] for i in ranked_indices]
@@ -201,11 +222,19 @@ class PokemonGeneticOptimizer:
                     mutation_slot = np.random.choice(range(6))
                     mutated_candidate = random_teammate()
 
-                    # Ensure mutated swap doesn't collide with existing team members
+                    # Collect the other 5 Pokemon IDs currently on the team
                     other_ids = {child[i][0] for i in range(6) if i != mutation_slot}
+
                     if mutated_candidate[0] not in other_ids:
                         child[mutation_slot] = mutated_candidate
 
+                # ─── ADD THIS LINE: Independent Asset Mutation ───
+                if np.random.rand() < 0.3:
+                    mutation_slot = np.random.choice(range(6))
+                    random_item = np.random.choice(available_items)
+                    child[mutation_slot] = (child[mutation_slot][0], str(random_item))
+
+                # ─── CRITICAL FIX: APPEND THE CHILD TO UNFREEZE THE LOOP ───
                 next_gen.append(child)
 
             population = next_gen
@@ -223,10 +252,21 @@ class PokemonGeneticOptimizer:
     def get_global_asset_recommendations(
         self,
         available_pool: list[int],
+        # enemy_team: list[tuple[int, str]],
         top_n: int = 5,
     ) -> tuple[list[str], list[str]]:
 
-        asset_scores = {}
+        baseline_scores = {}
+        item_scores_tracker = {}
+
+        for (
+            my_id,
+            my_item,
+            enemy_id,
+            enemy_item,
+        ), score in self._matchup_cache.items():
+            if str(my_item).strip().lower() == "none":
+                baseline_scores[(my_id, enemy_id)] = score
 
         for (
             my_id,
@@ -236,25 +276,31 @@ class PokemonGeneticOptimizer:
         ), score in self._matchup_cache.items():
             if my_id in available_pool:
                 item_key = str(my_item).strip().lower()
+                if item_key == "none" or item_key.isdigit():
+                    continue
 
-                if item_key.isdigit():
-                    idx_val = int(item_key)
-                    if 0 <= idx_val < len(self.assets_df.index):
-                        real_name = str(self.assets_df.index[idx_val])
-                    else:
-                        real_name = "none"
-                else:
-                    real_name = item_key
+                base_score = baseline_scores.get((my_id, enemy_id), None)
 
-                if real_name != "none":
-                    asset_scores[real_name] = asset_scores.get(real_name, []) + [score]
+                if base_score is not None:
+                    lift = score - base_score
 
-        avg_asset_scores = {
-            item: np.mean(scores) for item, scores in asset_scores.items()
+                    if base_score > 0.95:
+                        lift = 0.0  # Zero out asset value if the match is already a guaranteed win
+
+                    if item_key not in item_scores_tracker:
+                        item_scores_tracker[item_key] = []
+                    item_scores_tracker[item_key].append(lift)
+
+        avg_item_lift = {
+            item: np.mean(lifts) for item, lifts in item_scores_tracker.items() if lifts
+        }
+
+        beneficial_assets = {
+            item: lift for item, lift in avg_item_lift.items() if lift > 0.001
         }
 
         sorted_assets = sorted(
-            avg_asset_scores.items(), key=lambda x: x[1], reverse=True
+            beneficial_assets.items(), key=lambda x: x[1], reverse=True
         )
 
         recommended_items = []
