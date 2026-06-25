@@ -239,13 +239,28 @@ class PokemonGeneticOptimizer:
 
             population = next_gen
 
-        # Extract top 3 unique team layout recommendations
         unique_teams = []
+        seen_species_sets = []
+
         for team in population:
-            if team not in unique_teams:
+            # Extract just the raw Pokedex IDs of this team to check its core identity
+            current_species_set = sorted([int(member[0]) for member in team])
+
+            # If we haven't seen this exact team composition before, let it pass
+            if current_species_set not in seen_species_sets:
                 unique_teams.append(team)
+                seen_species_sets.append(current_species_set)
+
             if len(unique_teams) == 3:
                 break
+
+        # Fallback just in case the population fully homogenized
+        if len(unique_teams) < 3:
+            for team in population:
+                if team not in unique_teams:
+                    unique_teams.append(team)
+                if len(unique_teams) == 3:
+                    break
 
         return unique_teams
 
