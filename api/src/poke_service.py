@@ -239,6 +239,14 @@ def run_team_generation_pipeline(
         available_items=available_items,
     )
 
+    best_team = top_teams[0] if top_teams else []
+
+    ai_battle_tips = optimizer.generate_dynamic_battle_tips(
+        recommended_team=best_team,
+        enemy_team=enemy_team,
+        enemy_leader_name=encounter_id,
+    )
+
     indexed_lookup = pokemon_df.set_index("pokedex_number", drop=False)
 
     rec_items, rec_berries = optimizer.get_global_asset_recommendations(
@@ -287,11 +295,7 @@ def run_team_generation_pipeline(
         "teams": payload_teams,
         "items": rec_items,
         "berries": rec_berries,
-        "tips": [
-            f"Your starter {starter_id} provides a strong foundation for your team.",
-            f"Against {encounter_id}, focus on type advantages and coverage moves.",
-            "Make sure to have a balanced team with good type coverage.",
-        ],
+        "tips": ai_battle_tips,
     }
 
 

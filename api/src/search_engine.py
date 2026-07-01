@@ -4,6 +4,7 @@ import numpy as np
 import pandas as pd
 from src import constants
 import random
+import ollama
 
 logging.basicConfig(level=logging.INFO)
 log: logging.Logger = logging.getLogger(__name__)
@@ -129,12 +130,18 @@ class PokemonGeneticOptimizer:
                     missing_matchup_keys.append(cache_key)
 
         if missing_matchup_rows:
-            log.info(f"Computing {len(missing_matchup_rows)} new 1v1 vectors")
+            log.info(f"Computing {len(missing_matchup_rows)} new multi-task vectors")
             X_missing = np.array(missing_matchup_rows)
-            predictions = self.model.predict(X_missing, verbose=0).flatten()
 
-            for key, score in zip(missing_matchup_keys, predictions):
-                self._matchup_cache[key] = float(score)
+            adv_preds, tip_preds = self.model.predict(X_missing, verbose=0)
+            adv_preds = adv_preds.flatten()
+
+            predicted_classes = np.argmax(tip_preds, axis=1)
+
+            for key, score, tip_class in zip(
+                missing_matchup_keys, adv_preds, predicted_classes
+            ):
+                self._matchup_cache[key] = (float(score), int(tip_class))
         else:
             log.info("All 876-dimensional combinations pre-computed in cache")
 
@@ -158,46 +165,46 @@ class PokemonGeneticOptimizer:
         ):
             scores = []
             for team in population:
-                # 1. Pre-calculate individual matchup scores cleanly
                 matchup_scores = [
                     sum(
-                        self._matchup_cache.get((int(my_id), str(my_item), int(enemy_id), str(enemy_item)), 0.0)
+                        self._matchup_cache.get(
+                            (int(my_id), str(my_item), int(enemy_id), str(enemy_item)),
+                            (0.0, 0),
+                        )[0]
                         for enemy_id, enemy_item in enemy_team
                     )
                     for my_id, my_item in team
                 ]
 
-                # 2. Extract metrics safely
                 base_sum = sum(matchup_scores)
                 worst_performer = min(matchup_scores) if matchup_scores else 0.0
 
-                # 3. Apply the base cutthroat penalty evaluation
                 if worst_performer < 0.4:
                     team_fitness = base_sum * 0.1
                 else:
                     team_fitness = base_sum * worst_performer
 
-                # 4. ─── NEW: Adaptive Evolutionary Maturity Penalty ───
-                # Look up our pre-computed column from the data cleaning stage
                 fully_evolved_count = sum(
-                    1 for my_id, _ in team 
+                    1
+                    for my_id, _ in team
                     if self.master_df.loc[int(my_id), "fully_evolved"] == 1
                 )
 
                 if fully_evolved_count >= 4:
                     unevolved_leftovers = 6 - fully_evolved_count
                     if unevolved_leftovers > 0:
-                        # Slashing the fitness metric ensures baby elements get filtered out
                         team_fitness -= unevolved_leftovers * 2.5
 
-                # 5. Count items and apply overkill penalty cleanly
-                item_count = sum(1 for _, my_item in team if str(my_item).strip().lower() not in ["none", ""])
+                item_count = sum(
+                    1
+                    for _, my_item in team
+                    if str(my_item).strip().lower() not in ["none", ""]
+                )
                 if item_count > 2:
                     team_fitness -= (item_count - 2) * 1.5
 
                 scores.append(max(0.0, team_fitness))
 
-            # --- Population reproduction and crossover continues below unchanged ---
             ranked_indices = np.argsort(scores)[::-1]
             population = [population[i] for i in ranked_indices]
 
@@ -229,19 +236,16 @@ class PokemonGeneticOptimizer:
                     mutation_slot = np.random.choice(range(6))
                     mutated_candidate = random_teammate()
 
-                    # Collect the other 5 Pokemon IDs currently on the team
                     other_ids = {child[i][0] for i in range(6) if i != mutation_slot}
 
                     if mutated_candidate[0] not in other_ids:
                         child[mutation_slot] = mutated_candidate
 
-                # ─── ADD THIS LINE: Independent Asset Mutation ───
                 if np.random.rand() < 0.3:
                     mutation_slot = np.random.choice(range(6))
                     random_item = np.random.choice(available_items)
                     child[mutation_slot] = (child[mutation_slot][0], str(random_item))
 
-                # ─── CRITICAL FIX: APPEND THE CHILD TO UNFREEZE THE LOOP ───
                 next_gen.append(child)
 
             population = next_gen
@@ -250,10 +254,8 @@ class PokemonGeneticOptimizer:
         seen_species_sets = []
 
         for team in population:
-            # Extract just the raw Pokedex IDs of this team to check its core identity
             current_species_set = sorted([int(member[0]) for member in team])
 
-            # If we haven't seen this exact team composition before, let it pass
             if current_species_set not in seen_species_sets:
                 unique_teams.append(team)
                 seen_species_sets.append(current_species_set)
@@ -261,7 +263,6 @@ class PokemonGeneticOptimizer:
             if len(unique_teams) == 3:
                 break
 
-        # Fallback just in case the population fully homogenized
         if len(unique_teams) < 3:
             for team in population:
                 if team not in unique_teams:
@@ -274,7 +275,6 @@ class PokemonGeneticOptimizer:
     def get_global_asset_recommendations(
         self,
         available_pool: list[int],
-        # enemy_team: list[tuple[int, str]],
         top_n: int = 5,
     ) -> tuple[list[str], list[str]]:
 
@@ -286,7 +286,8 @@ class PokemonGeneticOptimizer:
             my_item,
             enemy_id,
             enemy_item,
-        ), score in self._matchup_cache.items():
+        ), cache_data in self._matchup_cache.items():
+            score = cache_data[0] if isinstance(cache_data, tuple) else cache_data
             if str(my_item).strip().lower() == "none":
                 baseline_scores[(my_id, enemy_id)] = score
 
@@ -295,7 +296,9 @@ class PokemonGeneticOptimizer:
             my_item,
             enemy_id,
             enemy_item,
-        ), score in self._matchup_cache.items():
+        ), cache_data in self._matchup_cache.items():
+            score = cache_data[0] if isinstance(cache_data, tuple) else cache_data
+
             if my_id in available_pool:
                 item_key = str(my_item).strip().lower()
                 if item_key == "none" or item_key.isdigit():
@@ -307,7 +310,7 @@ class PokemonGeneticOptimizer:
                     lift = score - base_score
 
                     if base_score > 0.95:
-                        lift = 0.0  # Zero out asset value if the match is already a guaranteed win
+                        lift = 0.0
 
                     if item_key not in item_scores_tracker:
                         item_scores_tracker[item_key] = []
@@ -346,5 +349,73 @@ class PokemonGeneticOptimizer:
 
         return recommended_items, recommended_berries
 
+    def generate_dynamic_battle_tips(
+        self,
+        recommended_team: list[tuple[int, str]],
+        enemy_team: list[tuple[int, str]],
+        enemy_leader_name: str,
+    ) -> list[str]:
+        leader_title = enemy_leader_name.title()
 
-    
+        team_names = []
+        for my_id, _ in recommended_team:
+            name_lookup = self.master_df.loc[int(my_id), "name"]
+            team_names.append(str(name_lookup).capitalize())
+
+        team_items = [
+            str(item).title()
+            for _, item in recommended_team
+            if str(item).lower() != "none"
+        ]
+        primary_item = team_items[0] if team_items else "No Held Items"
+
+        lead_key = (
+            int(recommended_team[0][0]),
+            str(recommended_team[0][1]),
+            int(enemy_team[0][0]),
+            str(enemy_team[0][1]),
+        )
+        predicted_win_percentage = round(
+            self._matchup_cache.get(lead_key, (0.5, 0))[0] * 100, 1
+        )
+
+        system_instructions = (
+            "You are the Core Tactical Analysis engine of a Pokemon combat simulator. "
+            "Your job is to translate raw, live mathematical outputs into exactly two short, "
+            "highly professional, data-driven battle tips. Do not use filler words. "
+            "Do not greet the user. Output EXACTLY two bullet points."
+        )
+
+        data_context = f"""
+        [LIVE SIMULATION METRICS]:
+        - Enemy Gym Leader: {leader_title}
+        - Top Recommended Team Core: {", ".join(team_names[:3])}
+        - AI Selected Key Asset: {primary_item}
+        - Simulated Lead Win Advantage: {predicted_win_percentage}%
+        """
+
+        try:
+            response = ollama.chat(
+                model="llama3",  # TODO find a faster one
+                messages=[
+                    {"role": "system", "content": system_instructions},
+                    {"role": "user", "content": data_context},
+                ],
+                options={"temperature": 0.3},
+            )
+
+            raw_text = response["message"]["content"]
+            ai_tips = [
+                line.strip("*•- ")
+                for line in raw_text.strip().split("\n")
+                if line.strip()
+            ]
+
+            return ai_tips[:2]
+
+        except Exception as e:
+            log.error(f"Local AI inference failed: {e}")
+            return [
+                f"Pacing Alert: Match target levels dynamically against {leader_title}'s standard roster limits.",
+                f"Optimization Core: The network prioritised {primary_item} to support your {team_names[0]} lead layout.",
+            ]

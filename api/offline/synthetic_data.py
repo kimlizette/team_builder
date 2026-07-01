@@ -80,7 +80,6 @@ class PokemonMatchupGenerator:
         return matrix
 
     def _get_pokemon_move_types(self, idx: int) -> list[int]:
-        """Returns the pre-computed list of unique element type indices available to this Pokémon."""
         return self._pokemon_move_types_lookup[idx]
 
     def generate_dataset(
@@ -182,9 +181,7 @@ class PokemonMatchupGenerator:
             speed_diff = (p1_stats[speed_index] - p2_stats[speed_index]) * 0.01
 
             p1_modifier = 1.0
-            p1_available_move_types = self._get_pokemon_move_types(
-                idx1
-            )  # Pull from your cleaned type_attacks_list
+            p1_available_move_types = self._get_pokemon_move_types(idx1)
             p2_body_types = np.where(p2_types == 1)[0]
 
             if p1_available_move_types:
@@ -231,10 +228,20 @@ class PokemonMatchupGenerator:
             total_raw_score = speed_diff + stat_edge
             y_advantage = 1 / (1 + np.exp(-total_raw_score))
 
+            tip_scenario_class = 0
+
+            if 15 in p2_available_move_types and p2_modifier > 1.5:
+                tip_scenario_class = 1
+
+            elif p1_final_dmg < 0 and speed_diff < 0:
+                tip_scenario_class = 2
+
+            y_multi_task_target = np.array([y_advantage, float(tip_scenario_class)])
+
             combined_row = np.concatenate([p1_bio, p2_bio, p1_asset, p2_asset])
 
             X_data.append(combined_row)
-            y_data.append(y_advantage)
+            y_data.append(y_multi_task_target)
 
         X_matrix = np.array(X_data, dtype=float)
         y_matrix = np.array(y_data, dtype=float)
