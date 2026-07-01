@@ -158,13 +158,10 @@ class PokemonGeneticOptimizer:
         ):
             scores = []
             for team in population:
-                # 1. Pre-calculate individual matchup scores using a fast list comprehension
+                # 1. Pre-calculate individual matchup scores cleanly
                 matchup_scores = [
                     sum(
-                        self._matchup_cache.get(
-                            (int(my_id), str(my_item), int(enemy_id), str(enemy_item)),
-                            0.0,
-                        )
+                        self._matchup_cache.get((int(my_id), str(my_item), int(enemy_id), str(enemy_item)), 0.0)
                         for enemy_id, enemy_item in enemy_team
                     )
                     for my_id, my_item in team
@@ -174,23 +171,33 @@ class PokemonGeneticOptimizer:
                 base_sum = sum(matchup_scores)
                 worst_performer = min(matchup_scores) if matchup_scores else 0.0
 
-                # 3. Apply the cutthroat penalty evaluation
+                # 3. Apply the base cutthroat penalty evaluation
                 if worst_performer < 0.4:
                     team_fitness = base_sum * 0.1
                 else:
                     team_fitness = base_sum * worst_performer
 
-                # 4. Count items and apply overkill penalty
-                item_count = sum(
-                    1
-                    for _, my_item in team
-                    if str(my_item).strip().lower() not in ["none", ""]
+                # 4. ─── NEW: Adaptive Evolutionary Maturity Penalty ───
+                # Look up our pre-computed column from the data cleaning stage
+                fully_evolved_count = sum(
+                    1 for my_id, _ in team 
+                    if self.master_df.loc[int(my_id), "fully_evolved"] == 1
                 )
+
+                if fully_evolved_count >= 4:
+                    unevolved_leftovers = 6 - fully_evolved_count
+                    if unevolved_leftovers > 0:
+                        # Slashing the fitness metric ensures baby elements get filtered out
+                        team_fitness -= unevolved_leftovers * 2.5
+
+                # 5. Count items and apply overkill penalty cleanly
+                item_count = sum(1 for _, my_item in team if str(my_item).strip().lower() not in ["none", ""])
                 if item_count > 2:
                     team_fitness -= (item_count - 2) * 1.5
 
                 scores.append(max(0.0, team_fitness))
 
+            # --- Population reproduction and crossover continues below unchanged ---
             ranked_indices = np.argsort(scores)[::-1]
             population = [population[i] for i in ranked_indices]
 
@@ -338,3 +345,6 @@ class PokemonGeneticOptimizer:
                     recommended_items.append(display_name)
 
         return recommended_items, recommended_berries
+
+
+    

@@ -199,7 +199,17 @@ class PokemonDataCleaner:
     ) -> pd.DataFrame:
         pokemon_df = self._clean_pokemon_base_dataset()
         pokemon_df = self._filter_generation_abilities(pokemon_df, abilities_df)
+        pokemon_df = self._add_fully_evolved_flag(pokemon_df)
         return self._map_moves_by_type(pokemon_df, moves_df)
+
+    def _add_fully_evolved_flag(self, pokemon_df: pd.DataFrame) -> pd.DataFrame:
+        fully_evolved_ids = set(constants.FULLY_EVOLVED_IDS)
+        pokemon_df["fully_evolved"] = (
+            pokemon_df["pokedex_number"]
+            .apply(lambda x: x in fully_evolved_ids)
+            .astype(int)
+        )
+        return pokemon_df
 
     def _clean_pokemon_base_dataset(self):
         pokemon_df: pd.DataFrame = helper.csv_to_df(self.pokemon_file)
