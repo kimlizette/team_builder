@@ -73,7 +73,7 @@ class PokemonDataScraper:
 
             if not tables:
                 raise ValueError("Could not find any data tables.")
-            return tables
+            return tables[0]
 
         except requests.exceptions.RequestException as net_err:
             log.error(f"Network issue while connecting to PokemonDB: {net_err}")

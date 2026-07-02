@@ -14,8 +14,15 @@ logging.basicConfig(level=logging.INFO)
 log = logging.getLogger(__name__)
 
 
-def run_offline():
-    parser = argparse.ArgumentParser(description="Pokémon Emerald Team Builder Offline")
+def run_offline() -> None:
+    """
+    Offine pipeline for Pokémon Emerald Line Matching.
+    This function orchestrates the entire data collection, cleaning, feature engineering, and model training process.
+    It can be run in a sanity check mode to quickly validate the pipeline without rebuilding all datasets.
+    """
+    parser = argparse.ArgumentParser(
+        description="Pokémon Emerald Line Matching Offline"
+    )
     parser.add_argument(
         "--sanity-check",
         action="store_true",
@@ -34,7 +41,7 @@ def run_offline():
     scraper = PokemonDataScraper()
     trainers_raw = scraper.scrape_trainers()
     items_raw, berries_raw = scraper.scrape_items_and_berries()
-    abilities_raw = scraper.scrape_abilities()[0]
+    abilities_raw = scraper.scrape_abilities()
     moves_raw = scraper.scrape_moves()
 
     # Step 2: Data Cleaning & Preprocessing
@@ -91,7 +98,7 @@ def run_offline():
     trainer.train(X_train, X_val, y_train, y_val, epochs=40, batch_size=128)
     trainer.plot_learning_curves()
 
-    log.info("Offline build pipeline fully executed.")
+    log.info("Offline pipeline fully executed.")
 
 
 if __name__ == "__main__":
