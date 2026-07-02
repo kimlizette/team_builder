@@ -1,15 +1,14 @@
 # python -m offline.offline_pipeline --sanity-check[optional]
-import logging
 import argparse
+import logging
 
-from src.data_collection import PokemonDataScraper
-from src.data_cleaning import PokemonDataCleaner
-from src.feature_engineering import PokemonFeatureEngineer
-from src.exploratory_analysis import PokemonExploratoryAnalyzer
-
+from offline.sanity_check import PipelineSanityChecker
 from offline.synthetic_data import PokemonMatchupGenerator
 from offline.train_nn import PokemonNNTrainer
-from offline.sanity_check import PipelineSanityChecker
+from src.data_cleaning import PokemonDataCleaner
+from src.data_collection import PokemonDataScraper
+from src.exploratory_analysis import PokemonExploratoryAnalyzer
+from src.feature_engineering import PokemonFeatureEngineer
 
 logging.basicConfig(level=logging.INFO)
 log = logging.getLogger(__name__)

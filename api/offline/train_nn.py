@@ -1,14 +1,14 @@
 import logging
 from pathlib import Path
-import numpy as np
+
 import joblib
 import matplotlib.pyplot as plt
-
+import numpy as np
 from sklearn.model_selection import train_test_split
 from sklearn.preprocessing import StandardScaler
-from tensorflow.keras.models import Model
-from tensorflow.keras.layers import Dense, Dropout, Input
 from tensorflow.keras.callbacks import EarlyStopping
+from tensorflow.keras.layers import Dense, Dropout, Input
+from tensorflow.keras.models import Model
 
 logging.basicConfig(level=logging.INFO)
 log = logging.getLogger(__name__)

@@ -1,12 +1,13 @@
 # python -m src.poke_service
 import logging
-import pandas as pd
-from src.search_engine import PokemonGeneticOptimizer
-from src import helper, constants
 from pathlib import Path
+
 import joblib
+import pandas as pd
 from tensorflow.keras.models import load_model
 
+from src import constants, helper
+from src.search_engine import PokemonGeneticOptimizer
 
 logging.basicConfig(level=logging.INFO)
 log: logging.Logger = logging.getLogger(__name__)

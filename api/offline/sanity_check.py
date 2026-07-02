@@ -1,7 +1,8 @@
 import logging
 from pathlib import Path
-import numpy as np
+
 import joblib
+import numpy as np
 import tensorflow as tf
 
 from src import constants

@@ -1,28 +1,19 @@
 import logging
+import time
 
 import fastapi
-from fastapi.middleware.cors import CORSMiddleware
 import uvicorn
-from pathlib import Path
-from tensorflow.keras.models import load_model
-import joblib
+from fastapi.middleware.cors import CORSMiddleware
 
-from src import schemas, poke_service
+from src import poke_service, schemas
 
 logging.basicConfig(level=logging.INFO)
 log: logging.Logger = logging.getLogger(__name__)
 
-ai_assets_path: Path = Path("storage")
-
-# AI Assets
-log.debug("Loading AI assets")
-model = load_model(ai_assets_path / "matchup_evaluator.keras", compile=False)
-scaler = joblib.load(ai_assets_path / "stat_scaler.pkl")
-
 
 # FastAPI App Instance
 app = fastapi.FastAPI(
-    title="Pokémon Emerald Team Builder API",
+    title="Pokémon Emerald Line Matching API",
     description="Runs the full engineering pipeline and returns team responses.",
     version="1.0.0",
 )
@@ -34,6 +25,21 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+
+# Time execution logging
+@app.middleware("http")
+async def add_process_time_header(request: fastapi.Request, call_next):
+    start_time = time.perf_counter()
+    response = await call_next(request)
+    process_time = time.perf_counter() - start_time
+
+    log.info(
+        f"Request path: '{request.url.path}' completed execution in: {process_time:.4f} seconds"
+    )
+
+    response.headers["X-Process-Time"] = f"{process_time:.4f}s"
+    return response
 
 
 @app.post("/api/generate-team", response_model=schemas.TeamGenerationResponse)

@@ -1,10 +1,12 @@
-from tqdm import tqdm
 import logging
-import numpy as np
-import pandas as pd
-from src import constants
 import random
+
+import numpy as np
 import ollama
+import pandas as pd
+from tqdm import tqdm
+
+from src import constants
 
 logging.basicConfig(level=logging.INFO)
 log: logging.Logger = logging.getLogger(__name__)
