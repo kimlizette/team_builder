@@ -742,7 +742,6 @@ NEW_COLUMN_ORDER: list[str] = [
     "defense",
     "sp_attack",
     "sp_defense",
-    "abilities",
     "against_bug",
     "against_dark",
     "against_dragon",
@@ -760,7 +759,10 @@ NEW_COLUMN_ORDER: list[str] = [
     "against_rock",
     "against_steel",
     "against_water",
+    "abilities",
+    "moves",
     "obtainable",
+    "fully_evolved",
 ]
 
 for index, milestone in enumerate(BOSS_CHRON_ORDER):
