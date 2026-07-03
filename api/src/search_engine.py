@@ -19,8 +19,8 @@ class PokemonGeneticOptimizer:
         self.model = model
         self.scaler = scaler
         self.master_df = (
-            master_df.set_index("pokedex_number", drop=False)
-            if "pokedex_number" in master_df.columns
+            master_df.set_index("pid", drop=False)
+            if "pid" in master_df.columns
             else master_df
         )
         # Store item dataframe and clean string keys for exact lookups

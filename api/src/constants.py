@@ -20,7 +20,7 @@ TYPE_COLS = [
 ]
 
 # Generation III Pokemon, source: https://pokemondb.net/pokedex/game/ruby-sapphire-emerald
-GEN3_FILTER: list[int] = [
+EMERALD_IDS: list[int] = [
     25,  # Pikachu
     26,  # Raichu
     27,  # Sandshrew
@@ -732,7 +732,7 @@ CATCHABLE_MILESTONES = {
 
 # New pokemon_df column order
 NEW_COLUMN_ORDER: list[str] = [
-    "pokedex_number",
+    "pid",
     "name",
     "type1",
     "type2",

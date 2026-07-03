@@ -102,7 +102,7 @@ class PokemonFeatureEngineer:
         abilities_df: pd.DataFrame,
         moves_df: pd.DataFrame,
     ):
-        identifier_columns = ["pokedex_number", "name"]
+        identifier_columns = ["pid", "name"]
         stats_only_df = pokemon_df[identifier_columns + constants.STATS_COLS]
 
         pokemon_df["primary_ability"] = pokemon_df["abilities"].apply(

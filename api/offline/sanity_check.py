@@ -33,7 +33,7 @@ class PipelineSanityChecker:
         scaler = joblib.load(scaler_path)
 
         try:
-            csv_path = self.storage_dir.parent / "data" / "pokemon_clean.csv"
+            csv_path = self.storage_dir.parent / "pokemon_clean.csv"
             if not csv_path.exists():
                 csv_path = self.storage_dir / "pool.csv"
             master_df = pd.read_csv(csv_path)

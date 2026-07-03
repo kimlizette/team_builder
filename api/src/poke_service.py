@@ -78,8 +78,8 @@ def get_trainer_team_details(
 
     # Merge trainers team with pokemon_df
     indexed_pokemon = (
-        pokemon_df.set_index("pokedex_number", drop=False)
-        if "pokedex_number" in pokemon_df.columns
+        pokemon_df.set_index("pid", drop=False)
+        if "pid" in pokemon_df.columns
         else pokemon_df
     )
 
@@ -131,9 +131,7 @@ def filter_by_encounter(
             filtered_df = pokemon_df.copy()
         else:
             allowed_ids = constants.CATCHABLE_MILESTONES[encounter_key]
-            filtered_df = pokemon_df[
-                pokemon_df["pokedex_number"].isin(allowed_ids)
-            ].copy()
+            filtered_df = pokemon_df[pokemon_df["pid"].isin(allowed_ids)].copy()
 
     # Consider only starter and its evolutions
     if starter_id in constants.STARTERS:
@@ -144,9 +142,7 @@ def filter_by_encounter(
             if s_key != starter_id:
                 omitted_ids.extend(constants.STARTERS[s_key])
 
-        filtered_df = filtered_df[
-            ~filtered_df["pokedex_number"].isin(omitted_ids)
-        ].copy()
+        filtered_df = filtered_df[~filtered_df["pid"].isin(omitted_ids)].copy()
         log.info(f"Dropping {omitted_ids} pokemon_ids")
 
     log.info(f"Available Pokemon pool contains {len(filtered_df)} records")
@@ -168,15 +164,13 @@ def run_team_generation_pipeline(
     feature_cols = [
         col
         for col in master_df.columns
-        if col.startswith("ability_")
-        or col.startswith("move_")
-        or col == "pokedex_number"
+        if col.startswith("ability_") or col.startswith("move_") or col == "pid"
     ]
     features_sub = master_df[feature_cols]
-    pokemon_df = pd.merge(pokemon_df, features_sub, on="pokedex_number", how="left")
+    pokemon_df = pd.merge(pokemon_df, features_sub, on="pid", how="left")
 
-    pokemon_df["pokedex_number"] = pokemon_df["pokedex_number"].astype(int)
-    pokemon_df = pokemon_df.set_index("pokedex_number", drop=False)
+    pokemon_df["pid"] = pokemon_df["pid"].astype(int)
+    pokemon_df = pokemon_df.set_index("pid", drop=False)
 
     items_tfidf = helper.csv_to_df("items_vect")
     berries_tfidf = helper.csv_to_df("berries_vect")
@@ -199,7 +193,7 @@ def run_team_generation_pipeline(
         available_items.append("none")
 
     available_pokemon_df = filter_by_encounter(pokemon_df, encounter_id, starter_id)
-    available_pool_ids = available_pokemon_df["pokedex_number"].astype(int).tolist()
+    available_pool_ids = available_pokemon_df["pid"].astype(int).tolist()
     opponent_team_df = get_trainer_team_details(
         encounter_id, trainers_data, pokemon_df, starter_id, custom
     )
@@ -219,10 +213,10 @@ def run_team_generation_pipeline(
 
         match_rows = pokemon_df[pokemon_df["name"].str.lower() == e_name]
         if not match_rows.empty:
-            enemy_pokedex_id = int(match_rows.iloc[0]["pokedex_number"])
+            enemy_pokedex_id = int(match_rows.iloc[0]["pid"])
             enemy_team.append((enemy_pokedex_id, e_item))
         else:
-            p_id = row.get("pokedex_id", row.get("pokedex_number"))
+            p_id = row.get("pokedex_id", row.get("pid"))
             if pd.notna(p_id):
                 enemy_team.append((int(p_id), e_item))
 
@@ -248,7 +242,7 @@ def run_team_generation_pipeline(
         enemy_leader_name=encounter_id,
     )
 
-    indexed_lookup = pokemon_df.set_index("pokedex_number", drop=False)
+    indexed_lookup = pokemon_df.set_index("pid", drop=False)
 
     rec_items, rec_berries = optimizer.get_global_asset_recommendations(
         available_pool_ids
@@ -256,8 +250,8 @@ def run_team_generation_pipeline(
 
     payload_teams = []
     indexed_lookup = (
-        pokemon_df.set_index("pokedex_number", drop=False)
-        if "pokedex_number" in pokemon_df.columns
+        pokemon_df.set_index("pid", drop=False)
+        if "pid" in pokemon_df.columns
         else pokemon_df
     )
     tier_labels = ["Most Optimal", "2nd Best Option", "3rd Best Option"]
