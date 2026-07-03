@@ -37,7 +37,7 @@ app.get('/api/encounters', (req, res) => {
 app.get('/api/pokemon', (req, res) => {
   try {
     // Read from pokemon_clean.csv which has type information
-    const pokemonCsv = fs.readFileSync(path.join(__dirname, '..', '..', 'api', 'output', 'pokemon_clean.csv'), 'utf8');
+    const pokemonCsv = fs.readFileSync(path.join(__dirname, '..', '..', 'api', 'storage', 'pokemon_clean.csv'), 'utf8');
     const lines = pokemonCsv.split('\n');
     const headers = lines[0].split(',');
     
