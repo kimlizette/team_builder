@@ -1,3 +1,4 @@
+import numpy as np
 import pandas as pd
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.preprocessing import OneHotEncoder
@@ -103,6 +104,16 @@ class PokemonFeatureEngineer:
         moves_df: pd.DataFrame,
     ):
         identifier_columns = ["pid", "name"]
+
+        against_cols = [col for col in pokemon_df.columns if col.startswith("against_")]
+        if not against_cols:
+            against_cols = [
+                col for col in types_df.columns if col.startswith("against_")
+            ]
+            against_df = types_df[against_cols].reset_index(drop=True)
+        else:
+            against_df = pokemon_df[against_cols].reset_index(drop=True)
+
         stats_only_df = pokemon_df[identifier_columns + constants.STATS_COLS]
 
         pokemon_df["primary_ability"] = pokemon_df["abilities"].apply(
@@ -132,8 +143,35 @@ class PokemonFeatureEngineer:
         pokemon_move_features = pokemon_move_features.reset_index(drop=True)
 
         master_compiled_df = pd.concat(
-            [stats_only_clean, types_clean, ability_features, pokemon_move_features],
+            [
+                stats_only_clean,
+                types_clean,
+                against_df,
+                ability_features,
+                pokemon_move_features,
+            ],
             axis=1,
         )
 
         helper.df_to_csv(master_compiled_df, "master")
+
+
+def transform_dominant_features(
+    X: np.ndarray, bio_feature_cols: list, player_1_block_length: int = 174
+) -> np.ndarray:
+    X_transformed = X.copy()
+
+    against_cols = [col for col in bio_feature_cols if col.startswith("against_")]
+    if not against_cols:
+        return X_transformed
+
+    against_start_idx = bio_feature_cols.index(against_cols[0])
+    against_end_idx = against_start_idx + len(against_cols)
+
+    for idx in range(against_start_idx, against_end_idx):
+        X_transformed[:, idx] = X_transformed[:, idx] * 2.0
+
+        p2_idx = idx + player_1_block_length
+        X_transformed[:, p2_idx] = X_transformed[:, p2_idx] * 2.0
+
+    return X_transformed

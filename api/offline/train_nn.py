@@ -9,6 +9,9 @@ from sklearn.preprocessing import StandardScaler
 from tensorflow.keras.callbacks import EarlyStopping
 from tensorflow.keras.layers import Dense, Dropout, Input
 from tensorflow.keras.models import Model
+from tensorflow.keras.optimizers import Adam
+
+from src.feature_engineering import transform_dominant_features
 
 logging.basicConfig(level=logging.INFO)
 log = logging.getLogger(__name__)
@@ -21,7 +24,7 @@ class PokemonNNTrainer:
         self.y_out_file = self.storage_dir / "y_offline_train.npy"
 
         # Configuration hyper-parameters
-        self.input_shape = (326,)
+        self.input_shape = ()
         self.test_size = 0.2
         self.random_state = 42
 
@@ -33,20 +36,43 @@ class PokemonNNTrainer:
     def load_and_preprocess_data(self):
         log.info("Loading dataset arrays")
         X = np.load(self.X_out_file)
-        y = np.load(self.y_out_file)  # Shape is now (num_samples, 2)
+        y = np.load(self.y_out_file)
 
         X_train, X_val, y_train, y_val = train_test_split(
             X, y, test_size=self.test_size, random_state=self.random_state
         )
 
         X_train[:, 0:6] = self.scaler.fit_transform(X_train[:, 0:6])
-        X_train[:, 163:169] = self.scaler.transform(X_train[:, 163:169])
+        X_train[:, 123:129] = self.scaler.transform(X_train[:, 123:129])
 
         X_val[:, 0:6] = self.scaler.transform(X_val[:, 0:6])
-        X_val[:, 163:169] = self.scaler.transform(X_val[:, 163:169])
+        X_val[:, 123:129] = self.scaler.transform(X_val[:, 123:129])
 
         scaler_out = self.storage_dir / "stat_scaler.pkl"
         joblib.dump(self.scaler, scaler_out)
+
+        log.info("Applying Type-Dominant Feature Engineering over training arrays")
+        player_1_block_len = X_train.shape[1] // 2  # 348 features // 2 = 174 slots
+
+        mock_feature_cols = (
+            ["type_"] * 17
+            + ["against_"] * 17
+            + ["ability_"] * (player_1_block_len - 17 - 17 - 40)
+        )
+
+        X_train = transform_dominant_features(
+            X_train,
+            bio_feature_cols=mock_feature_cols,
+            player_1_block_length=player_1_block_len,
+        )
+
+        X_val = transform_dominant_features(
+            X_val,
+            bio_feature_cols=mock_feature_cols,
+            player_1_block_length=player_1_block_len,
+        )
+
+        self.input_shape = (X_train.shape[1],)
 
         return X_train, X_val, y_train, y_val
 
@@ -65,20 +91,19 @@ class PokemonNNTrainer:
         advantage_output = Dense(1, activation="sigmoid", name="advantage_output")(
             shared
         )
-        tip_output = Dense(3, activation="softmax", name="tip_output")(shared)
+        tip_output = Dense(4, activation="softmax", name="tip_output")(shared)
 
         # 3. Instantiate Model
         model = Model(inputs=inputs, outputs=[advantage_output, tip_output])
 
         # 4. Multi-Loss Compilation
         model.compile(
-            optimizer="adam",
+            optimizer=Adam(learning_rate=0.001),
             loss={
                 "advantage_output": "mse",
                 "tip_output": "sparse_categorical_crossentropy",
             },
-            loss_weights={"advantage_output": 1.0, "tip_output": 0.5},
-            metrics={"advantage_output": ["mae"], "tip_output": ["accuracy"]},
+            loss_weights={"advantage_output": 1.0, "tip_output": 10.0},
         )
 
         self.model = model
@@ -97,10 +122,12 @@ class PokemonNNTrainer:
             self.build_model()
 
         early_stop = EarlyStopping(
-            monitor="val_loss", patience=4, restore_best_weights=True
+            monitor="val_tip_output_loss",
+            patience=3,
+            mode="min",
+            restore_best_weights=True,
         )
 
-        # ─── SPLIT THE MULTI-TASK LABELS FOR EACH HEAD ───
         y_train_dict = {"advantage_output": y_train[:, 0], "tip_output": y_train[:, 1]}
         y_val_dict = {"advantage_output": y_val[:, 0], "tip_output": y_val[:, 1]}
 

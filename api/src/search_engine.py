@@ -1,5 +1,6 @@
 import logging
 import random
+from collections import Counter
 
 import numpy as np
 import ollama
@@ -7,6 +8,7 @@ import pandas as pd
 from tqdm import tqdm
 
 from src import constants
+from src.feature_engineering import transform_dominant_features
 
 logging.basicConfig(level=logging.INFO)
 log: logging.Logger = logging.getLogger(__name__)
@@ -45,9 +47,16 @@ class PokemonGeneticOptimizer:
             col for col in self.master_df.columns if col.startswith("ability_")
         ]
         move_cols = [col for col in self.master_df.columns if col.startswith("move_")]
+        against_cols = [
+            col for col in self.master_df.columns if col.startswith("against_")
+        ]
 
         bio_feature_cols = (
-            constants.STATS_COLS + constants.TYPE_COLS + ability_cols + move_cols
+            constants.STATS_COLS
+            + constants.TYPE_COLS
+            + against_cols
+            + ability_cols
+            + move_cols
         )
         num_asset_features = self.assets_df.shape[1]
 
@@ -123,10 +132,22 @@ class PokemonGeneticOptimizer:
                     )
                     enemy_asset = enemy_asset_vectors[e_item_clean]
 
-                    row = np.concatenate([my_bio, my_asset, enemy_bio, enemy_asset])
+                    my_bio_clean = my_bio[6:]
+                    enemy_bio_clean = enemy_bio[6:]
 
-                    row[0:6] = self.scaler.transform([row[0:6]])[0]
-                    row[163:169] = self.scaler.transform([row[163:169]])[0]
+                    row = np.concatenate(
+                        [my_bio_clean, my_asset, enemy_bio_clean, enemy_asset]
+                    )
+
+                    row_matrix = np.array([row])
+                    player_1_block_length = len(my_bio_clean) + len(my_asset)
+
+                    row_matrix = transform_dominant_features(
+                        row_matrix,
+                        bio_feature_cols=bio_feature_cols,
+                        player_1_block_length=player_1_block_length,
+                    )
+                    row = row_matrix[0]
 
                     missing_matchup_rows.append(row)
                     missing_matchup_keys.append(cache_key)
@@ -181,8 +202,8 @@ class PokemonGeneticOptimizer:
                 base_sum = sum(matchup_scores)
                 worst_performer = min(matchup_scores) if matchup_scores else 0.0
 
-                if worst_performer < 0.4:
-                    team_fitness = base_sum * 0.1
+                if worst_performer < 0.45:
+                    team_fitness = base_sum * 0.01
                 else:
                     team_fitness = base_sum * worst_performer
 
@@ -204,6 +225,19 @@ class PokemonGeneticOptimizer:
                 )
                 if item_count > 2:
                     team_fitness -= (item_count - 2) * 1.5
+
+                team_primary_types = []
+                for my_id, _ in team:
+                    p_type = (
+                        str(self.master_df.loc[int(my_id), "type1"]).strip().lower()
+                    )
+                    team_primary_types.append(p_type)
+
+                type_counts = Counter(team_primary_types)
+                most_common_type_count = type_counts.most_common(1)[0][1]
+
+                if most_common_type_count > 2:
+                    team_fitness -= (most_common_type_count - 2) * 4.0
 
                 scores.append(max(0.0, team_fitness))
 

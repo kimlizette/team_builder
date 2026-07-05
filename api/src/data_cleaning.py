@@ -2,7 +2,6 @@ import ast
 import logging
 import re
 
-from matplotlib import table
 import pandas as pd
 
 from src import constants, helper
@@ -302,6 +301,7 @@ class PokemonDataCleaner:
         """
         Cleans and formats the Pokémon data combining information from the abilities and moves datasets.
         Only keeps Pokemon from Pokemon Emerald, Generation 3 and other Pokemon from Gen 1 and 2.
+        Reorders columns based on the NEW_COLUMN_ORDER constant.
 
         Args:
             abilities_df (pd.DataFrame): DataFrame containing ability data
@@ -313,7 +313,9 @@ class PokemonDataCleaner:
         pokemon_df = self._clean_pokemon_base_dataset()
         pokemon_df = self._filter_generation_abilities(pokemon_df, abilities_df)
         pokemon_df = self._add_fully_evolved_flag(pokemon_df)
-        return self._map_moves_by_type(pokemon_df, moves_df)
+        pokemon_df = self._map_moves_by_type(pokemon_df, moves_df)
+        new_order = constants.NEW_COLUMN_ORDER
+        return pokemon_df[new_order]
 
     def _clean_pokemon_base_dataset(self):
         """
@@ -321,7 +323,6 @@ class PokemonDataCleaner:
         Pokemon from Pokemon Emerald, Generation 3 and other Pokemon from Gen 1 and 2 are kept.
         Adds a flag for unobtainable Pokemon and normalises text columns.
         Removes Fairy type from Type 2 column and cleans identical Type 2 column.
-        Reorders columns based on the NEW_COLUMN_ORDER constant.
 
         Returns:
             pd.DataFrame: cleaned and formatted Pokémon data
@@ -357,9 +358,7 @@ class PokemonDataCleaner:
             "type2",
         ] = None
 
-        # Order columns
-        new_order = constants.NEW_COLUMN_ORDER
-        return pokemon_df[new_order]
+        return pokemon_df
 
     def _add_fully_evolved_flag(self, pokemon_df: pd.DataFrame) -> pd.DataFrame:
         fully_evolved_ids = set(constants.FULLY_EVOLVED_IDS)
