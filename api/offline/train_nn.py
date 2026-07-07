@@ -42,22 +42,35 @@ class PokemonNNTrainer:
             X, y, test_size=self.test_size, random_state=self.random_state
         )
 
-        X_train[:, 0:6] = self.scaler.fit_transform(X_train[:, 0:6])
-        X_train[:, 123:129] = self.scaler.transform(X_train[:, 123:129])
+        player_1_block_len = X_train.shape[1] // 2
 
+        p2_stat_start = player_1_block_len
+        p2_stat_end = p2_stat_start + 6
+
+        # Scale Player 1 Stats
+        X_train[:, 0:6] = self.scaler.fit_transform(X_train[:, 0:6])
         X_val[:, 0:6] = self.scaler.transform(X_val[:, 0:6])
-        X_val[:, 123:129] = self.scaler.transform(X_val[:, 123:129])
+
+        # Scale Player 2 Stats
+        X_train[:, p2_stat_start:p2_stat_end] = self.scaler.transform(
+            X_train[:, p2_stat_start:p2_stat_end]
+        )
+        X_val[:, p2_stat_start:p2_stat_end] = self.scaler.transform(
+            X_val[:, p2_stat_start:p2_stat_end]
+        )
 
         scaler_out = self.storage_dir / "stat_scaler.pkl"
         joblib.dump(self.scaler, scaler_out)
 
         log.info("Applying Type-Dominant Feature Engineering over training arrays")
-        player_1_block_len = X_train.shape[1] // 2  # 348 features // 2 = 174 slots
 
+        # Mock list that matches the order of the columns
         mock_feature_cols = (
-            ["type_"] * 17
-            + ["against_"] * 17
-            + ["ability_"] * (player_1_block_len - 17 - 17 - 40)
+            ["stat_"] * 6
+            + ["type_"] * 17
+            + ["defense_"] * 17
+            + ["attack_"] * 17
+            + ["ability_"] * (player_1_block_len - 6 - 17 - 17 - 17 - 40)
         )
 
         X_train = transform_dominant_features(

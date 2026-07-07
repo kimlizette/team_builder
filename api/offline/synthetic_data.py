@@ -40,15 +40,17 @@ class PokemonMatchupGenerator:
         )
 
         asset_values = combined_assets.values.astype(float)
-
         master_df.columns = master_df.columns.astype(str)
 
         ability_cols = [col for col in master_df.columns if col.startswith("ability_")]
         move_cols = [col for col in master_df.columns if col.startswith("move_")]
-        against_cols = [col for col in master_df.columns if col.startswith("against_")]
-        bio_feature_cols = constants.TYPE_COLS + against_cols + ability_cols + move_cols
+        defense_cols = [col for col in master_df.columns if col.startswith("defense_")]
+        attack_cols = [col for col in master_df.columns if col.startswith("attack_")]
+
+        bio_feature_cols = (
+            constants.TYPE_COLS + defense_cols + attack_cols + ability_cols + move_cols
+        )
         all_bios = master_df[bio_feature_cols].values.astype(float)
-        all_stats = master_df[constants.STATS_COLS].values.astype(float)
 
         type_name_to_idx = {
             t_col.replace("type_", "").lower(): idx
@@ -106,64 +108,100 @@ class PokemonMatchupGenerator:
             p1_types = p1_bio[6 : 6 + num_types]
             p2_types = p2_bio[6 : 6 + num_types]
 
-            p1_modifier = 1.0
+            # PLAYER 1: Offensive and Defensive
+            p1_attack_modifier = 1.0
+            p1_defense_modifier = 1.0
             p1_available_move_types = self._get_pokemon_move_types(idx1)
 
             if not p1_available_move_types:
                 p1_available_move_types = np.where(p1_types == 1)[0].tolist()
 
             if p1_available_move_types:
-                p1_move_modifiers = []
+                p1_atk_mods = []
+                p1_def_mods = []
                 for m_type_idx in p1_available_move_types:
                     m_type_name = (
                         constants.TYPE_COLS[m_type_idx].replace("type_", "").lower()
                     )
-                    against_col_name = f"against_{m_type_name}"
 
-                    if against_col_name in bio_feature_cols:
-                        against_global_idx = bio_feature_cols.index(against_col_name)
-                        p1_move_modifiers.append(p2_bio[against_global_idx])
-                if p1_move_modifiers:
-                    p1_modifier = max(p1_move_modifiers)
+                    # Offensive
+                    attack_col_name = f"attack_{m_type_name}"
+                    if attack_col_name in bio_feature_cols:
+                        atk_global_idx = bio_feature_cols.index(attack_col_name)
+                        p1_atk_mods.append(p1_bio[atk_global_idx])
 
-            p2_modifier = 1.0
+                    # Defensive
+                    defense_col_name = f"defense_{m_type_name}"
+                    if defense_col_name in bio_feature_cols:
+                        def_global_idx = bio_feature_cols.index(defense_col_name)
+                        p1_def_mods.append(p2_bio[def_global_idx])
+
+                if p1_atk_mods:
+                    p1_attack_modifier = max(p1_atk_mods)
+                if p1_def_mods:
+                    p1_defense_modifier = max(p1_def_mods)
+
+            # PLAYER 2: Offensive and Defensive
+            p2_attack_modifier = 1.0
+            p2_defense_modifier = 1.0
             p2_available_move_types = self._get_pokemon_move_types(idx2)
 
             if not p2_available_move_types:
                 p2_available_move_types = np.where(p2_types == 1)[0].tolist()
 
             if p2_available_move_types:
-                p2_move_modifiers = []
+                p2_atk_mods = []
+                p2_def_mods = []
                 for m_type_idx in p2_available_move_types:
                     m_type_name = (
                         constants.TYPE_COLS[m_type_idx].replace("type_", "").lower()
                     )
-                    against_col_name = f"against_{m_type_name}"
 
-                    if against_col_name in bio_feature_cols:
-                        against_global_idx = bio_feature_cols.index(against_col_name)
-                        p2_move_modifiers.append(p1_bio[against_global_idx])
-                if p2_move_modifiers:
-                    p2_modifier = max(p2_move_modifiers)
+                    # Offensive
+                    attack_col_name = f"attack_{m_type_name}"
+                    if attack_col_name in bio_feature_cols:
+                        atk_global_idx = bio_feature_cols.index(attack_col_name)
+                        p2_atk_mods.append(p2_bio[atk_global_idx])
 
-            type_advantage_bonus = (p1_modifier - p2_modifier) * 2.5
+                    # Defensive
+                    defense_col_name = f"defense_{m_type_name}"
+                    if defense_col_name in bio_feature_cols:
+                        def_global_idx = bio_feature_cols.index(defense_col_name)
+                        p2_def_mods.append(p1_bio[def_global_idx])
+
+                if p2_atk_mods:
+                    p2_attack_modifier = max(p2_atk_mods)
+                if p2_def_mods:
+                    p2_defense_modifier = max(p2_def_mods)
+
+            # High defense is BAD (taking more damage) -
+            # High attack is GOOD (dealing more damage) +
+            p1_total_power = (p1_attack_modifier * 1.5) - (p1_defense_modifier * 1.0)
+            p2_total_power = (p2_attack_modifier * 1.5) - (p2_defense_modifier * 1.0)
+
+            type_advantage_bonus = (p1_total_power - p2_total_power) * 2.5
             total_raw_score = type_advantage_bonus
 
             y_advantage = 1 / (1 + np.exp(-total_raw_score))
+
+            # Tips
             tip_scenario_class = 0
 
-            if 15 in p2_available_move_types and p2_modifier > 1.5:
+            # Class 1: Severe Specific Threat
+            if 15 in p2_available_move_types and p1_defense_modifier > 1.5:
                 tip_scenario_class = 1
 
-            elif p1_modifier < 1.0 and p2_modifier > 1.0:
+            # Class 2: Walled & Vulnerable
+            elif p1_attack_modifier <= 1.0 and p1_defense_modifier > 1.0:
                 tip_scenario_class = 2
 
-            elif p1_modifier > 1.0:
+            # Class 3: Offensive Sweeper
+            elif p1_attack_modifier > 1.5:
                 tip_scenario_class = 3
 
+            # Combine Regression and Classification
             y_multi_task_target = np.array([y_advantage, float(tip_scenario_class)])
-
-            combined_row = np.concatenate([p1_bio, p2_bio, p1_asset, p2_asset])
+            combined_row = np.concatenate([p1_bio, p1_asset, p2_bio, p2_asset])
 
             X_data.append(combined_row)
             y_data.append(y_multi_task_target)
