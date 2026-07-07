@@ -105,55 +105,30 @@ class PokemonFeatureEngineer:
     ):
         identifier_columns = ["pid", "name"]
 
-        against_cols = [col for col in pokemon_df.columns if col.startswith("against_")]
-        if not against_cols:
-            against_cols = [
-                col for col in types_df.columns if col.startswith("against_")
-            ]
-            against_df = types_df[against_cols].reset_index(drop=True)
-        else:
-            against_df = pokemon_df[against_cols].reset_index(drop=True)
-
-        stats_only_df = pokemon_df[identifier_columns + constants.STATS_COLS]
-
-        pokemon_df["primary_ability"] = pokemon_df["abilities"].apply(
-            lambda x: (
-                eval(x)[0].strip().lower()
-                if isinstance(x, str) and x.startswith("[")
-                else str(x).strip().lower()
-            )
+        stats = pokemon_df[identifier_columns + constants.STATS_COLS].reset_index(
+            drop=True
         )
 
-        abilities_lookup = abilities_df.copy()
-        abilities_lookup.index = abilities_lookup.index.str.strip().str.lower()
+        defense_cols = [col for col in pokemon_df.columns if col.startswith("defense_")]
+        attack_cols = [col for col in pokemon_df.columns if col.startswith("attack_")]
+        interactions = pokemon_df[defense_cols + attack_cols].reset_index(drop=True)
 
-        ability_features = abilities_lookup.reindex(
-            pokemon_df["primary_ability"]
-        ).fillna(0.0)
-        ability_features = ability_features.reset_index(drop=True)
+        types = types_df.reset_index(drop=True)
+        abilities = abilities_df.reset_index(drop=True)
+        moves = moves_df.reset_index(drop=True)
 
-        stats_only_clean = stats_only_df.reset_index(drop=True)
-        types_clean = types_df.reset_index(drop=True)
-
-        moves_lookup = moves_df.copy()
-        moves_lookup.index = moves_lookup.index.astype(str).str.strip().str.lower()
-
-        clean_names = pokemon_df["name"].astype(str).str.strip().str.lower()
-        pokemon_move_features = moves_lookup.reindex(clean_names).fillna(0.0)
-        pokemon_move_features = pokemon_move_features.reset_index(drop=True)
-
-        master_compiled_df = pd.concat(
+        master_df = pd.concat(
             [
-                stats_only_clean,
-                types_clean,
-                against_df,
-                ability_features,
-                pokemon_move_features,
+                stats,
+                types,
+                interactions,
+                abilities,
+                moves,
             ],
             axis=1,
         )
 
-        helper.df_to_csv(master_compiled_df, "master")
+        helper.df_to_csv(master_df, "master")
 
 
 def transform_dominant_features(
