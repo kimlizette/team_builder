@@ -2,6 +2,7 @@ import ast
 import logging
 import re
 
+import numpy as np
 import pandas as pd
 
 from src import constants, helper
@@ -320,12 +321,15 @@ class PokemonDataCleaner:
         defense_cols = sorted(
             [col for col in pokemon_df.columns if col.startswith("defense_")]
         )
-        # attack_cols = sorted([col for col in pokemon_df.columns if col.startswith("attack_")])
+        attack_cols = sorted(
+            [col for col in pokemon_df.columns if col.startswith("attack_")]
+        )
 
         new_order = (
             constants.BASE_COLS
             + constants.STATS_COLS
             + defense_cols
+            + attack_cols
             + constants.SUFFIX_COLS
         )
 
@@ -351,6 +355,7 @@ class PokemonDataCleaner:
             )
         )
         pokemon_df = pokemon_df.rename(columns={"defense_fight": "defense_fighting"})
+        pokemon_df = pokemon_df.drop(columns=["defense_fairy"])
 
         pokemon_df = pokemon_df[
             (pokemon_df["generation"] == 3)
@@ -415,9 +420,10 @@ class PokemonDataCleaner:
         Returns:
             pd.DataFrame: Pokemon DataFrame with renamed defense columns
         """
-        target_ids = [27, 28, 37, 38, 39, 40, 174, 183, 184, 280, 281, 282, 298, 303]
-        # Defense columns update
         all_types = constants.TYPE_COLS
+
+        # Defense columns update
+        target_ids = [27, 28, 37, 38, 39, 40, 174, 183, 184, 280, 281, 282, 298, 303]
         for atk_type in all_types:
             def_col = f"defense_{atk_type}"
 
@@ -431,6 +437,27 @@ class PokemonDataCleaner:
                         ).get(atk_type, 1.0)
                     )
                 )
+
+        # Attack columns creation
+        t1_clean = pokemon_df["type1"]
+        t2_clean = pokemon_df["type2"].fillna("")
+        for target_type in all_types:
+            mult1 = t1_clean.map(
+                lambda t: (
+                    constants.GEN3_ATTACK_CHART.get(t, {}).get(target_type, 1.0)
+                    if t != ""
+                    else 0.0
+                )
+            )
+
+            mult2 = t2_clean.map(
+                lambda t: (
+                    constants.GEN3_ATTACK_CHART.get(t, {}).get(target_type, 1.0)
+                    if t != ""
+                    else 1.0
+                )
+            )
+            pokemon_df[f"attack_{target_type}"] = np.maximum(mult1, mult2)
 
         return pokemon_df
 
