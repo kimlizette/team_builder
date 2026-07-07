@@ -1,3 +1,5 @@
+import ast
+
 import numpy as np
 import pandas as pd
 from sklearn.feature_extraction.text import TfidfVectorizer
@@ -105,17 +107,53 @@ class PokemonFeatureEngineer:
     ):
         identifier_columns = ["pid", "name"]
 
-        stats = pokemon_df[identifier_columns + constants.STATS_COLS].reset_index(
-            drop=True
+        stats_only = pokemon_df[identifier_columns + constants.STATS_COLS]
+        stats = stats_only.reset_index(drop=True)
+        types = types_df.reset_index(drop=True)
+
+        pokemon_df["primary_ability"] = pokemon_df["abilities"].apply(
+            lambda x: (
+                eval(x)[0].strip().lower()
+                if isinstance(x, str) and x.startswith("[")
+                else str(x).strip().lower()
+            )
         )
+        
+        abilities_lookup = abilities_df.copy()
+        abilities_lookup.index = abilities_lookup.index.astype(str).str.strip().str.lower()
+        abilities = abilities_lookup.reindex(pokemon_df["primary_ability"]).fillna(0.0)
+        abilities = abilities.reset_index(drop=True)
+
+        moves_lookup = moves_df.copy()
+        if "name" in moves_lookup.columns:
+            moves_lookup = moves_lookup.set_index("name")
+        moves_lookup.index = moves_lookup.index.astype(str).str.strip().str.lower()
+
+        def parse_and_sum_moves(move: str) -> pd.Series:
+            """Extracts the move names from the list and searches the dictionary for them."""
+            try:
+                move_list = ast.literal_eval(move) if isinstance(move, str) else move
+                if not isinstance(move_list, list) or len(move_list) == 0:
+                    return pd.Series(0.0, index=moves_lookup.columns)
+
+                # Check if those specific move names exist in the dictionary
+                valid_moves = [m for m in move_list if m in moves_lookup.index]
+
+                if not valid_moves:
+                    return pd.Series(0.0, index=moves_lookup.columns)
+
+                # Sum the vectors for all the matched moves
+                return moves_lookup.loc[valid_moves].sum()
+            except Exception:
+                return pd.Series(0.0, index=moves_lookup.columns)
+
+        # Apply the search function specifically to the pokemon_df["moves"] column
+        moves = pokemon_df["moves"].apply(parse_and_sum_moves)
+        moves = moves.reset_index(drop=True)
 
         defense_cols = [col for col in pokemon_df.columns if col.startswith("defense_")]
         attack_cols = [col for col in pokemon_df.columns if col.startswith("attack_")]
         interactions = pokemon_df[defense_cols + attack_cols].reset_index(drop=True)
-
-        types = types_df.reset_index(drop=True)
-        abilities = abilities_df.reset_index(drop=True)
-        moves = moves_df.reset_index(drop=True)
 
         master_df = pd.concat(
             [
@@ -132,21 +170,40 @@ class PokemonFeatureEngineer:
 
 
 def transform_dominant_features(
-    X: np.ndarray, bio_feature_cols: list, player_1_block_length: int = 174
+    X: np.ndarray, bio_feature_cols: list, player_1_block_length: int
 ) -> np.ndarray:
     X_transformed = X.copy()
 
-    against_cols = [col for col in bio_feature_cols if col.startswith("against_")]
-    if not against_cols:
-        return X_transformed
+    # Defense transformation
+    defense_cols = [col for col in bio_feature_cols if col.startswith("defense_")]
+    if defense_cols:
+        def_start_idx = bio_feature_cols.index(defense_cols[0])
+        def_end_idx = def_start_idx + len(defense_cols)
 
-    against_start_idx = bio_feature_cols.index(against_cols[0])
-    against_end_idx = against_start_idx + len(against_cols)
+        for idx in range(def_start_idx, def_end_idx):
+            # Player 1 Defense
+            col_data_p1 = X_transformed[:, idx]
+            safe_defense_p1 = np.where(col_data_p1 == 0.0, 0.25, col_data_p1)
+            X_transformed[:, idx] = 1.0 / safe_defense_p1
 
-    for idx in range(against_start_idx, against_end_idx):
-        X_transformed[:, idx] = X_transformed[:, idx] * 2.0
+            # Player 2 Defense
+            p2_idx = idx + player_1_block_length
+            col_data_p2 = X_transformed[:, p2_idx]
+            safe_defense_p2 = np.where(col_data_p2 == 0.0, 0.25, col_data_p2)
+            X_transformed[:, p2_idx] = 1.0 / safe_defense_p2
 
-        p2_idx = idx + player_1_block_length
-        X_transformed[:, p2_idx] = X_transformed[:, p2_idx] * 2.0
+    # Attack transformation
+    attack_cols = [col for col in bio_feature_cols if col.startswith("attack_")]
+    if attack_cols:
+        atk_start_idx = bio_feature_cols.index(attack_cols[0])
+        atk_end_idx = atk_start_idx + len(attack_cols)
+
+        for idx in range(atk_start_idx, atk_end_idx):
+            # Player 1 Attack
+            X_transformed[:, idx] = np.square(X_transformed[:, idx])
+
+            # Player 2 Attack
+            p2_idx = idx + player_1_block_length
+            X_transformed[:, p2_idx] = np.square(X_transformed[:, p2_idx])
 
     return X_transformed
