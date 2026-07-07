@@ -10,6 +10,7 @@ from tensorflow.keras.callbacks import EarlyStopping
 from tensorflow.keras.layers import Dense, Dropout, Input
 from tensorflow.keras.models import Model
 from tensorflow.keras.optimizers import Adam
+from tensorflow.keras.regularizers import l2
 
 from src.feature_engineering import transform_dominant_features
 
@@ -90,33 +91,35 @@ class PokemonNNTrainer:
         return X_train, X_val, y_train, y_val
 
     def build_model(self) -> Model:
-        log.info("Constructing multi-task functional network layers")
+        from tensorflow.keras.regularizers import l2
 
-        # 1. Shared Base Representation Layers
+        log.info("Constructing highly regularized multi-task network layers")
+
         inputs = Input(shape=self.input_shape, name="battle_features")
-        shared = Dense(128, activation="relu")(inputs)
-        shared = Dropout(0.3)(shared)
-        shared = Dense(64, activation="relu")(shared)
-        shared = Dropout(0.3)(shared)
-        shared = Dense(32, activation="relu")(shared)
 
-        # 2. Split Outputs (Heads)
+        shared = Dense(64, activation="relu", kernel_regularizer=l2(0.001))(inputs)
+        shared = Dropout(0.5)(shared)
+
+        shared = Dense(32, activation="relu", kernel_regularizer=l2(0.001))(shared)
+        shared = Dropout(0.5)(shared)
+
+        shared = Dense(16, activation="relu", kernel_regularizer=l2(0.001))(shared)
+
+        # Split Outputs
         advantage_output = Dense(1, activation="sigmoid", name="advantage_output")(
             shared
         )
         tip_output = Dense(4, activation="softmax", name="tip_output")(shared)
 
-        # 3. Instantiate Model
         model = Model(inputs=inputs, outputs=[advantage_output, tip_output])
 
-        # 4. Multi-Loss Compilation
         model.compile(
             optimizer=Adam(learning_rate=0.001),
             loss={
                 "advantage_output": "mse",
                 "tip_output": "sparse_categorical_crossentropy",
             },
-            loss_weights={"advantage_output": 1.0, "tip_output": 10.0},
+            loss_weights={"advantage_output": 10.0, "tip_output": 1.0},
         )
 
         self.model = model
@@ -135,8 +138,8 @@ class PokemonNNTrainer:
             self.build_model()
 
         early_stop = EarlyStopping(
-            monitor="val_tip_output_loss",
-            patience=3,
+            monitor="val_loss",
+            patience=5,
             mode="min",
             restore_best_weights=True,
         )

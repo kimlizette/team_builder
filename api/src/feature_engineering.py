@@ -118,9 +118,11 @@ class PokemonFeatureEngineer:
                 else str(x).strip().lower()
             )
         )
-        
+
         abilities_lookup = abilities_df.copy()
-        abilities_lookup.index = abilities_lookup.index.astype(str).str.strip().str.lower()
+        abilities_lookup.index = (
+            abilities_lookup.index.astype(str).str.strip().str.lower()
+        )
         abilities = abilities_lookup.reindex(pokemon_df["primary_ability"]).fillna(0.0)
         abilities = abilities.reset_index(drop=True)
 
