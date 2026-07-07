@@ -1,5 +1,20 @@
-STATS_COLS = ["hp", "attack", "defense", "sp_attack", "sp_defense", "speed"]
-TYPE_COLS = [
+BASE_COLS: list[str] = [
+    "pid",
+    "name",
+    "type1",
+    "type2",
+]
+
+STATS_COLS: list[str] = ["hp", "attack", "defense", "sp_attack", "sp_defense", "speed"]
+
+SUFFIX_COLS: list[str] = [
+    "abilities",
+    "moves",
+    "obtainable",
+    "fully_evolved",
+]
+
+TYPE_COLS: list[str] = [
     "water",
     "psychic",
     "normal",
@@ -12,7 +27,7 @@ TYPE_COLS = [
     "electric",
     "steel",
     "dark",
-    "fight",
+    "fighting",
     "fire",
     "dragon",
     "ice",
@@ -34,8 +49,6 @@ EMERALD_IDS: list[int] = [
     43,  # Oddish
     44,  # Gloom
     45,  # Vileplume
-    52,  # Meowth
-    53,  # Persian
     54,  # Psyduck
     55,  # Golduck
     63,  # Abra
@@ -217,6 +230,121 @@ FULLY_EVOLVED_IDS = [
     385,  # Jirachi (Mythical)
     386,  # Deoxys (Mythical)
 ]
+
+GEN3_DEFENSE_CHART = {
+    "normal": {"fighting": 2.0, "ghost": 0.0},
+    "fire": {
+        "fire": 0.5,
+        "water": 2.0,
+        "grass": 0.5,
+        "ice": 0.5,
+        "ground": 2.0,
+        "rock": 2.0,
+        "bug": 0.5,
+        "steel": 0.5,
+    },
+    "water": {
+        "fire": 0.5,
+        "water": 0.5,
+        "electric": 2.0,
+        "grass": 2.0,
+        "ice": 0.5,
+        "steel": 0.5,
+    },
+    "electric": {"electric": 0.5, "ground": 2.0, "flying": 0.5, "steel": 0.5},
+    "grass": {
+        "fire": 2.0,
+        "water": 0.5,
+        "electric": 0.5,
+        "grass": 0.5,
+        "ice": 2.0,
+        "poison": 2.0,
+        "ground": 0.5,
+        "flying": 2.0,
+        "bug": 2.0,
+    },
+    "ice": {"fire": 2.0, "fighting": 2.0, "rock": 2.0, "steel": 2.0, "ice": 0.5},
+    "fighting": {"flying": 2.0, "psychic": 2.0, "bug": 0.5, "rock": 0.5, "dark": 0.5},
+    "poison": {
+        "fighting": 0.5,
+        "poison": 0.5,
+        "ground": 2.0,
+        "psychic": 2.0,
+        "bug": 0.5,
+        "grass": 0.5,
+    },
+    "ground": {
+        "water": 2.0,
+        "grass": 2.0,
+        "ice": 2.0,
+        "poison": 0.5,
+        "rock": 0.5,
+        "electric": 0.0,
+    },
+    "flying": {
+        "electric": 2.0,
+        "grass": 0.5,
+        "ice": 2.0,
+        "fighting": 0.5,
+        "bug": 0.5,
+        "rock": 2.0,
+        "ground": 0.0,
+    },
+    "psychic": {"fighting": 0.5, "psychic": 0.5, "bug": 2.0, "ghost": 2.0, "dark": 2.0},
+    "bug": {
+        "fire": 2.0,
+        "grass": 0.5,
+        "fighting": 0.5,
+        "flying": 2.0,
+        "ground": 0.5,
+        "rock": 2.0,
+    },
+    "rock": {
+        "normal": 0.5,
+        "fire": 0.5,
+        "water": 2.0,
+        "grass": 2.0,
+        "fighting": 2.0,
+        "poison": 0.5,
+        "ground": 2.0,
+        "flying": 0.5,
+        "steel": 2.0,
+    },
+    "ghost": {
+        "normal": 0.0,
+        "fighting": 0.0,
+        "poison": 0.5,
+        "bug": 0.5,
+        "ghost": 2.0,
+        "dark": 2.0,
+    },
+    "dragon": {
+        "fire": 0.5,
+        "water": 0.5,
+        "electric": 0.5,
+        "grass": 0.5,
+        "ice": 2.0,
+        "dragon": 2.0,
+    },
+    "dark": {"psychic": 0.0, "fighting": 2.0, "bug": 2.0, "ghost": 0.5, "dark": 0.5},
+    "steel": {
+        "normal": 0.5,
+        "fire": 2.0,
+        "water": 0.5,
+        "electric": 0.5,
+        "grass": 0.5,
+        "ice": 0.5,
+        "fighting": 2.0,
+        "poison": 0.0,
+        "ground": 2.0,
+        "flying": 0.5,
+        "psychic": 0.5,
+        "bug": 0.5,
+        "rock": 0.5,
+        "dragon": 0.5,
+        "steel": 0.5,
+    },  
+}
 
 RIVALS = [
     {
@@ -730,40 +858,6 @@ CATCHABLE_MILESTONES = {
     ],
 }
 
-# New pokemon_df column order
-NEW_COLUMN_ORDER: list[str] = [
-    "pid",
-    "name",
-    "type1",
-    "type2",
-    "hp",
-    "speed",
-    "attack",
-    "defense",
-    "sp_attack",
-    "sp_defense",
-    "against_bug",
-    "against_dark",
-    "against_dragon",
-    "against_electric",
-    "against_fight",
-    "against_fire",
-    "against_flying",
-    "against_ghost",
-    "against_grass",
-    "against_ground",
-    "against_ice",
-    "against_normal",
-    "against_poison",
-    "against_psychic",
-    "against_rock",
-    "against_steel",
-    "against_water",
-    "abilities",
-    "moves",
-    "obtainable",
-    "fully_evolved",
-]
 
 for index, milestone in enumerate(BOSS_CHRON_ORDER):
     if index > 0:

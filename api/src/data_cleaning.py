@@ -311,10 +311,24 @@ class PokemonDataCleaner:
             pd.DataFrame: cleaned and formatted Pokémon data
         """
         pokemon_df = self._clean_pokemon_base_dataset()
+        pokemon_df = self._clean_pokemon_type_two_column(pokemon_df)
+        pokemon_df = self._defense_attack_columns(pokemon_df)
         pokemon_df = self._filter_generation_abilities(pokemon_df, abilities_df)
         pokemon_df = self._add_fully_evolved_flag(pokemon_df)
         pokemon_df = self._map_moves_by_type(pokemon_df, moves_df)
-        new_order = constants.NEW_COLUMN_ORDER
+
+        defense_cols = sorted(
+            [col for col in pokemon_df.columns if col.startswith("defense_")]
+        )
+        # attack_cols = sorted([col for col in pokemon_df.columns if col.startswith("attack_")])
+
+        new_order = (
+            constants.BASE_COLS
+            + constants.STATS_COLS
+            + defense_cols
+            + constants.SUFFIX_COLS
+        )
+
         return pokemon_df[new_order]
 
     def _clean_pokemon_base_dataset(self):
@@ -328,7 +342,15 @@ class PokemonDataCleaner:
             pd.DataFrame: cleaned and formatted Pokémon data
         """
         pokemon_df: pd.DataFrame = helper.csv_to_df(self.pokemon_file)
+
+        # Rename columns
         pokemon_df = pokemon_df.rename(columns={"pokedex_number": "pid"})
+        pokemon_df = pokemon_df.rename(
+            columns=lambda x: (
+                x.replace("against_", "defense_") if "against_" in x else x
+            )
+        )
+        pokemon_df = pokemon_df.rename(columns={"defense_fight": "defense_fighting"})
 
         pokemon_df = pokemon_df[
             (pokemon_df["generation"] == 3)
@@ -349,14 +371,66 @@ class PokemonDataCleaner:
         pokemon_df["type1"] = self.normalise_text("type1", pokemon_df)
         pokemon_df["type2"] = self.normalise_text("type2", pokemon_df)
 
-        # Clean Fairy Pokémon
-        pokemon_df.loc[pokemon_df["type2"] == "fairy", "type2"] = None
+        return pokemon_df
 
+    def _clean_pokemon_type_two_column(self, pokemon_df: pd.DataFrame) -> pd.DataFrame:
+        """
+        Cleans the Type 2 column in the Pokémon DataFrame.
+        If Type 1 and Type 2 are identical, Type 2 is set to None.
+        Remove Type 2 for specified Pokemon as they didn't have a second type in Gen 3.
+
+        Args:
+            pokemon_df (pd.DataFrame): DataFrame containing Pokémon data
+        Returns:
+            pd.DataFrame: Pokemon DataFrame with cleaned Type 2 column
+        """
         # Clean identical Type 2 column
         pokemon_df.loc[
             pokemon_df["type1"] == pokemon_df["type2"],
             "type2",
         ] = None
+
+        # Remove Type 2 for specified Pokemon
+        pure_type_gen3_ids = [
+            27,  # Sandshrew
+            28,  # Sandslash
+            37,  # Vulpix
+            38,  # Ninetales
+        ]
+        pokemon_df.loc[pokemon_df["pid"].isin(pure_type_gen3_ids), "type2"] = None
+
+        # Remove Type 2 Fairy
+        pokemon_df.loc[pokemon_df["type2"] == "fairy", "type2"] = None
+        return pokemon_df
+
+    def _defense_attack_columns(self, pokemon_df: pd.DataFrame) -> pd.DataFrame:
+        """
+        Defense columns are updated for the Pokemon where Type 2 was removed.
+        Attack columns are created.
+
+
+        Args:
+            pokemon_df (pd.DataFrame): DataFrame containing Pokémon data
+
+        Returns:
+            pd.DataFrame: Pokemon DataFrame with renamed defense columns
+        """
+        target_ids = [27, 28, 37, 38, 39, 40, 174, 183, 184, 280, 281, 282, 298, 303]
+        # Defense columns update
+        all_types = constants.TYPE_COLS
+        for atk_type in all_types:
+            def_col = f"defense_{atk_type}"
+
+            if def_col in pokemon_df.columns:
+                pokemon_df.loc[pokemon_df["pid"].isin(target_ids), def_col] = (
+                    pokemon_df.loc[pokemon_df["pid"].isin(target_ids), "type1"]
+                    .str.lower()
+                    .map(
+                        lambda def_type: constants.GEN3_DEFENSE_CHART.get(
+                            def_type, {}
+                        ).get(atk_type, 1.0)
+                    )
+                )
 
         return pokemon_df
 
