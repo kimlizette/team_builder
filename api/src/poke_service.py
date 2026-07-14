@@ -351,4 +351,4 @@ def run_team_generation_pipeline(
     return result
 
 
-run_team_generation_pipeline(252, "glacia")
+# run_team_generation_pipeline(252, "glacia")
