@@ -115,12 +115,9 @@ class PokemonGeneticOptimizer:
         ]
 
         bio_feature_cols = (
-            constants.STATS_COLS
-            + constants.TYPE_COLS
-            + defense_cols
-            + attack_cols
-            + ability_cols
-            + move_cols
+            constants.STATS_COLS + constants.TYPE_COLS + defense_cols + attack_cols
+            # + ability_cols
+            # + move_cols
         )
 
         num_asset_features = self.assets_df.shape[1]
@@ -231,10 +228,10 @@ class PokemonGeneticOptimizer:
         if missing_matchup_rows:
             X_all = np.array(missing_matchup_rows)
 
-            # The split point is based on your NUM_INTERACTION (36)
             num_interaction = 36
             X_main = X_all[:, :-num_interaction]
-            X_math = X_all[:, -num_interaction:]
+            raw_math = X_all[:, -num_interaction:]
+            X_math = raw_math[:, :18] - raw_math[:, 18:]
 
             # Predict using the split list [stat_input, math_input]
             adv_preds, tip_preds = self.model.predict([X_main, X_math], verbose=0)
@@ -264,6 +261,13 @@ class PokemonGeneticOptimizer:
                 team_fitness = 0.0
                 team_has_counter_for_all = True
 
+                bsts = [self.master_df.loc[int(p[0]), "bst"] for p in team]
+                # A team must have at least 2 "Core" Pokemon (BST > 450)
+                cores = sum(1 for bst in bsts if bst > 450)
+
+                if cores < 2:
+                    team_fitness -= 500.0
+
                 team_unique_ids = {p[0] for p in team}
                 if len(team_unique_ids) < 6:
                     team_fitness -= 500.0  # Extreme penalty for duplicates
@@ -275,6 +279,11 @@ class PokemonGeneticOptimizer:
                     # Find the BEST offensive multiplier this team has for this specific enemy
                     for my_id, my_item in team:
                         row = self.master_df.loc[int(my_id)]
+
+                        score, tip = self._matchup_cache[
+                            (int(my_id), str(my_item), enemy_id, enemy_item)
+                        ]
+                        team_fitness += score
 
                         # Penalty for not being fully evolved
                         if row.get("fully_evolved", 1) == 0:
@@ -366,6 +375,26 @@ class PokemonGeneticOptimizer:
 
         # Return top 3 unique teams
         return sorted({tuple(t) for t in population}, key=lambda x: 0, reverse=True)[:3]
+
+    def assign_items_based_on_moves(team_pids, master_df):
+        """
+        Logic: Look at the best moves of the team and assign items
+        based on type/move synergy.
+        """
+        assigned_items = {}
+
+        for pid in team_pids:
+            moves = master_df.loc[pid, "best_moves"]  # Your move pool
+
+            # Rule-based allocation (The 'Expert' approach)
+            if "Thunderbolt" in moves:
+                assigned_items[pid] = "Magnet"
+            elif "Surf" in moves:
+                assigned_items[pid] = "Sea Incense"
+            elif any(m in ["Hi Jump Kick", "Cross Chop"] for m in moves):
+                assigned_items[pid] = "Black Belt"
+
+        return assigned_items
 
     def get_global_asset_recommendations(
         self,

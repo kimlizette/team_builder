@@ -138,6 +138,8 @@ def filter_by_encounter(
 
     else:
         encounter_key = encounter_id.strip().lower()
+        if encounter_key in ["sidney", "phoebe", "glacia", "drake"]:
+            encounter_key = "elite four"
 
         if encounter_key not in constants.CATCHABLE_MILESTONES:
             log.warning(
@@ -171,8 +173,7 @@ def filter_by_encounter(
         lambda x: int(constants.EVOLUTION_MAP.get(x, {}).get("fully_evolved", 1))
     )
 
-    stats_cols = ["hp", "attack", "defense", "sp_attack", "sp_defense", "speed"]
-    pokemon_df["bst"] = pokemon_df[stats_cols].sum(axis=1)
+    pokemon_df["bst"] = pokemon_df[constants.STATS_COLS].sum(axis=1)
     avg_opponent_level = _get_average_level(encounter_id)
     log.info(f"Average opponent level: {avg_opponent_level}")
     # 3. Evolutionary Pruning
@@ -276,6 +277,7 @@ def run_team_generation_pipeline(
                 enemy_team.append((int(p_id), e_item))
 
     log.info("Creating counter team")
+    pokemon_df["bst"] = pokemon_df[constants.STATS_COLS].sum(axis=1)
 
     optimizer = PokemonGeneticOptimizer(
         model=model,

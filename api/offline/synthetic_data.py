@@ -21,31 +21,30 @@ class PokemonMatchupGenerator:
         return self._pokemon_move_types_lookup[idx]
 
     def _get_interaction_vector(self, p1_types_bin, p2_types_bin):
-        # 1. Extract names from the bit-vector
+        # Extract names from the bit-vector
         type_names = [col.replace("type_", "").lower() for col in constants.TYPE_COLS]
         p1_types = [type_names[i] for i in np.where(p1_types_bin == 1)[0]]
         p2_types = [type_names[i] for i in np.where(p2_types_bin == 1)[0]]
 
-        # 2. Offensive Vector: How effective are the 18 types against P2's defensive typing?
-        # This tells the NN: "These are the weaknesses of the enemy."
-        offensive_v = [
-            max([constants.GEN3_ATTACK_CHART.get(t, {}).get(e, 1.0) for e in p2_types])
-            for t in type_names
-        ]
+        # Offensive Vector
+        offensive_v = []
+        for t in type_names:
+            multiplier = 1.0
+            for e in p2_types:
+                multiplier *= constants.GEN3_ATTACK_CHART.get(t, {}).get(e, 1.0)
 
-        # 3. Defensive Vector: How effective is P2's STAB against P1's defensive typing?
-        # This tells the NN: "These are my vulnerabilities."
-        # We calculate the effectiveness of P2's types against P1's types.
+            # Use a small offset (epsilon) to prevent log(0)
+            offensive_v.append(np.log2(multiplier + 1e-9))
+
+        # Defensive Vector
         defensive_v = []
         for t in type_names:
-            # Does P1 have a weakness to this type?
-            eff = max(
-                [
-                    constants.GEN3_DEFENSE_CHART.get(my_t, {}).get(t, 1.0)
-                    for my_t in p1_types
-                ]
-            )
-            defensive_v.append(eff)
+            multiplier = 1.0
+            for my_t in p1_types:
+                multiplier *= constants.GEN3_DEFENSE_CHART.get(my_t, {}).get(t, 1.0)
+
+            # Same fix here
+            defensive_v.append(np.log2(multiplier + 1e-9))
 
         return np.concatenate([offensive_v, defensive_v])
 
@@ -77,7 +76,9 @@ class PokemonMatchupGenerator:
         attack_cols = [col for col in master_df.columns if col.startswith("attack_")]
 
         bio_feature_cols = (
-            constants.TYPE_COLS + defense_cols + attack_cols + ability_cols + move_cols
+            constants.TYPE_COLS
+            + defense_cols
+            + attack_cols  # + ability_cols + move_cols
         )
         all_bios = master_df[bio_feature_cols].values.astype(float)
 
