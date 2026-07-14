@@ -168,7 +168,7 @@ def filter_by_encounter(
         lambda x: constants.EVOLUTION_MAP.get(x, {}).get("evolution_level", 0)
     )
     pokemon_df["fully_evolved"] = pokemon_df["pid"].map(
-        lambda x: int(constants.EVOLUTION_MAP.get(x, {}).get("is_fully_evolved", 1))
+        lambda x: int(constants.EVOLUTION_MAP.get(x, {}).get("fully_evolved", 1))
     )
 
     stats_cols = ["hp", "attack", "defense", "sp_attack", "sp_defense", "speed"]
@@ -190,7 +190,7 @@ def filter_by_encounter(
         # Strategy:
         # 1. Prefer Fully Evolved AND within level cap
         # 2. If no fully evolved fits, pick the form with the highest BST
-        fully_evolved = viable[viable["is_fully_evolved"] == 1]
+        fully_evolved = viable[viable["fully_evolved"] == 1]
 
         if not fully_evolved.empty:
             pruned_ids.append(int(fully_evolved.iloc[0]["pid"]))
