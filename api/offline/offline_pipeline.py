@@ -1,8 +1,6 @@
-# python -m offline.offline_pipeline --sanity-check[optional]
-import argparse
+# python -m offline.offline_pipeline
 import logging
 
-from offline.sanity_check import PipelineSanityChecker
 from offline.synthetic_data import PokemonMatchupGenerator
 from offline.train_nn import PokemonNNTrainer
 from src.data_cleaning import PokemonDataCleaner
@@ -18,23 +16,7 @@ def run_offline() -> None:
     """
     Offine pipeline for Pokémon Emerald Line Matching.
     This function orchestrates the entire data collection, cleaning, feature engineering, and model training process.
-    It can be run in a sanity check mode to quickly validate the pipeline without rebuilding all datasets.
     """
-    parser = argparse.ArgumentParser(
-        description="Pokémon Emerald Line Matching Offline"
-    )
-    parser.add_argument(
-        "--sanity-check",
-        action="store_true",
-        help="Skips rebuilding everything and quickly evaluates",
-    )
-    args = parser.parse_args()
-
-    if args.sanity_check:
-        log.info("Running Sanity Check")
-        checker = PipelineSanityChecker()
-        checker.run_validation()
-        return
 
     # Step 1: Collecting Data
     log.info("Collecting data")

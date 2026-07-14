@@ -2,7 +2,6 @@
 import logging
 from pathlib import Path
 
-import joblib
 import pandas as pd
 from tensorflow.keras.models import load_model
 
@@ -18,6 +17,7 @@ ai_assets_path: Path = Path("storage")
 # AI Assets
 log.debug("Loading AI assets")
 model = load_model(ai_assets_path / "matchup_evaluator.keras", compile=False)
+
 
 def get_trainer_team_details(
     trainer_name: str,
