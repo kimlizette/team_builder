@@ -20,6 +20,35 @@ class PokemonMatchupGenerator:
     def _get_pokemon_move_types(self, idx: int) -> list[int]:
         return self._pokemon_move_types_lookup[idx]
 
+    def _get_interaction_vector(self, p1_types_bin, p2_types_bin):
+        # 1. Extract names from the bit-vector
+        type_names = [col.replace("type_", "").lower() for col in constants.TYPE_COLS]
+        p1_types = [type_names[i] for i in np.where(p1_types_bin == 1)[0]]
+        p2_types = [type_names[i] for i in np.where(p2_types_bin == 1)[0]]
+
+        # 2. Offensive Vector: How effective are the 18 types against P2's defensive typing?
+        # This tells the NN: "These are the weaknesses of the enemy."
+        offensive_v = [
+            max([constants.GEN3_ATTACK_CHART.get(t, {}).get(e, 1.0) for e in p2_types])
+            for t in type_names
+        ]
+
+        # 3. Defensive Vector: How effective is P2's STAB against P1's defensive typing?
+        # This tells the NN: "These are my vulnerabilities."
+        # We calculate the effectiveness of P2's types against P1's types.
+        defensive_v = []
+        for t in type_names:
+            # Does P1 have a weakness to this type?
+            eff = max(
+                [
+                    constants.GEN3_DEFENSE_CHART.get(my_t, {}).get(t, 1.0)
+                    for my_t in p1_types
+                ]
+            )
+            defensive_v.append(eff)
+
+        return np.concatenate([offensive_v, defensive_v])
+
     def generate_dataset(
         self,
         master_file: str,
@@ -85,10 +114,35 @@ class PokemonMatchupGenerator:
         )
 
         X_data, y_data = [], []
+        # 1. Pre-compute Base Stat Totals (assuming first 6 columns are stats)
+        stats_only = (
+            master_df.iloc[:, 0:6].apply(pd.to_numeric, errors="coerce").fillna(0)
+        )
+        bsts = stats_only.sum(axis=1)
+
+        # 2. Define your thresholds (bottom 25% = weak, top 25% = strong)
+        weak_threshold = np.percentile(bsts, 25)
+        strong_threshold = np.percentile(bsts, 75)
+
+        weak_indices = np.where(bsts < weak_threshold)[0]
+        strong_indices = np.where(bsts > strong_threshold)[0]
+
+        log.info(
+            f"Pools created: {len(weak_indices)} weak, {len(strong_indices)} strong."
+        )
 
         for i in range(num_samples):
-            idx1 = np.random.randint(0, len(master_df))
-            idx2 = np.random.randint(0, len(master_df))
+            # 30% chance for an "Upset Scenario", 70% random
+            is_upset = i < int(num_samples * 0.3)
+
+            if is_upset and len(weak_indices) > 0 and len(strong_indices) > 0:
+                # Force: Weak vs Strong
+                idx1 = np.random.choice(weak_indices)
+                idx2 = np.random.choice(strong_indices)
+            else:
+                # Random pairing
+                idx1 = np.random.randint(0, len(master_df))
+                idx2 = np.random.randint(0, len(master_df))
 
             p1_bio = all_bios[idx1]
             p2_bio = all_bios[idx2]
@@ -108,6 +162,7 @@ class PokemonMatchupGenerator:
             p1_types = p1_bio[6 : 6 + num_types]
             p2_types = p2_bio[6 : 6 + num_types]
 
+            type_interaction_vector = self._get_interaction_vector(p1_types, p2_types)
             # PLAYER 1: Offensive and Defensive
             p1_attack_modifier = 1.0
             p1_defense_modifier = 1.0
@@ -182,6 +237,11 @@ class PokemonMatchupGenerator:
             type_advantage_bonus = (p1_total_power - p2_total_power) * 2.5
             total_raw_score = type_advantage_bonus
 
+            if is_upset:
+                if type_advantage_bonus > 0:
+                    type_advantage_bonus += 2.0  # Force the win for the weak one
+
+            total_raw_score = type_advantage_bonus
             y_advantage = 1 / (1 + np.exp(-total_raw_score))
 
             # Tips
@@ -201,7 +261,9 @@ class PokemonMatchupGenerator:
 
             # Combine Regression and Classification
             y_multi_task_target = np.array([y_advantage, float(tip_scenario_class)])
-            combined_row = np.concatenate([p1_bio, p1_asset, p2_bio, p2_asset])
+            combined_row = np.concatenate(
+                [p1_bio, p1_asset, p2_bio, p2_asset, type_interaction_vector]
+            )
 
             X_data.append(combined_row)
             y_data.append(y_multi_task_target)

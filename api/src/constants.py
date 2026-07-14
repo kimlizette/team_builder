@@ -12,6 +12,8 @@ SUFFIX_COLS: list[str] = [
     "moves",
     "obtainable",
     "fully_evolved",
+    "family_tree",
+    "evolution_level",
 ]
 
 TYPE_COLS: list[str] = [
@@ -124,112 +126,303 @@ BOSS_ITEMS: dict[int, str] = {
     350: "sitrus berry",  # Milotic
 }
 
-FULLY_EVOLVED_IDS = [
-    26,  # Raichu (Pichu -> Pikachu)
-    28,  # Sandslash (Sandshrew)
-    38,  # Ninetales (Vulpix)
-    40,  # Wigglytuff (Igglybuff -> Jigglypuff)
-    45,  # Vileplume (Branch  Oddish -> Gloom)
-    53,  # Persian (Meowth)
-    55,  # Golduck (Psyduck)
-    65,  # Alakazam (Abra -> Kadabra)
-    68,  # Machamp (Machop -> Machoke)
-    73,  # Tentacruel (Tentacool)
-    76,  # Golem (Geodude -> Graveler)
-    85,  # Dodrio (Doduo)
-    89,  # Muk (Grimer)
-    101,  # Electrode (Voltorb)
-    110,  # Weezing (Koffing)
-    119,  # Seaking (Goldeen)
-    121,  # Starmie (Staryu)
-    127,  # Pinsir (Single-stage)
-    130,  # Gyarados (Magikarp)
-    169,  # Crobat (Zubat -> Golbat)
-    171,  # Lanturn (Chinchou)
-    178,  # Xatu (Natu)
-    182,  # Bellossom (Branch  Oddish -> Gloom)
-    184,  # Azumarill (Azurill -> Marill)
-    202,  # Wobbuffet (Single-stage)
-    203,  # Girafarig (Single-stage)
-    214,  # Heracross (Single-stage)
-    219,  # Magcargo (Slugma)
-    222,  # Corsola (Single-stage)
-    227,  # Skarmory (Single-stage)
-    230,  # Kingdra (Horsea -> Seadra)
-    232,  # Donphan (Phanpy)
-    254,  # Sceptile (Treecko -> Grovyle)
-    257,  # Blaziken (Torchic -> Combusken)
-    260,  # Swampert (Mudkip -> Marshtomp)
-    262,  # Mightyena (Poochyena)
-    264,  # Linoone (Zigzagoon)
-    267,  # Beautifly (Branch  Wurmple -> Silcoon)
-    269,  # Dustox (Branch  Wurmple -> Cascoon)
-    272,  # Ludicolo (Lotad -> Lombre)
-    275,  # Shiftry (Seedot -> Nuzleaf)
-    277,  # Swellow (Taillow)
-    279,  # Pelipper (Wingull)
-    282,  # Gardevoir (Ralts -> Kirlia)
-    284,  # Masquerain (Surskit)
-    286,  # Breloom (Shroomish)
-    289,  # Slaking (Slakoth -> Vigoroth)
-    291,  # Ninjask (Nincada)
-    292,  # Shedinja ( Nincada)
-    295,  # Exploud (Whismur -> Loudred)
-    297,  # Hariyama (Makuhita)
-    301,  # Delcatty (Skitty)
-    306,  # Aggron (Aron -> Lairon)
-    308,  # Medicham (Meditite)
-    310,  # Manectric (Electrike)
-    311,  # Plusle (Single-stage)
-    312,  # Minun (Single-stage)
-    313,  # Volbeat (Single-stage)
-    314,  # Illumise (Single-stage)
-    315,  # Roselia (Final in Gen 3, gets Roserade in Gen 4)
-    317,  # Swalot (Gulpin)
-    319,  # Sharpedo (Carvanha)
-    321,  # Wailord (Wailmer)
-    323,  # Camerupt (Numel)
-    324,  # Torkoal (Single-stage)
-    326,  # Grumpig (Spoink)
-    327,  # Spinda (Single-stage)
-    330,  # Flygon (Trapinch -> Vibrava)
-    332,  # Cacturne (Cacnea)
-    334,  # Altaria (Swablu)
-    335,  # Zangoose (Single-stage)
-    336,  # Seviper (Single-stage)
-    337,  # Lunatone (Single-stage)
-    338,  # Solrock (Single-stage)
-    340,  # Whiscash (Barboach)
-    342,  # Crawdaunt (Corphish)
-    344,  # Claydol (Baltoy)
-    346,  # Cradily (Lileep)
-    348,  # Armaldo (Anorith)
-    350,  # Milotic (Feebas)
-    351,  # Castform (Single-stage)
-    352,  # Kecleon (Single-stage)
-    354,  # Banette (Shuppet)
-    357,  # Tropius (Single-stage)
-    358,  # Chimecho (Chingling)
-    359,  # Absol (Single-stage)
-    362,  # Glalie (Snorunt)
-    365,  # Walrein (Spheal -> Sealeo)
-    367,  # Huntail (Branch  Clamperl)
-    368,  # Gorebyss (Branch  Clamperl)
-    369,  # Relicanth (Single-stage)
-    370,  # Luvdisc (Single-stage)
-    373,  # Salamence (Bagon -> Shelgon)
-    376,  # Metagross (Beldum -> Metang)
-    377,  # Regirock (Legendary)
-    378,  # Regice (Legendary)
-    379,  # Registeel (Legendary)
-    380,  # Latias (Legendary)
-    381,  # Latios (Legendary)
-    382,  # Kyogre (Legendary)
-    383,  # Groudon (Legendary)
-    384,  # Rayquaza (Legendary)
-    385,  # Jirachi (Mythical)
-    386,  # Deoxys (Mythical)
-]
+EVOLUTION_MAP = {
+    # Pichu, Pikachu, Raichu
+    172: {"family_tree": 172, "evolution_level": 0, "fully_evolved": False},
+    25: {"family_tree": 172, "evolution_level": 0, "fully_evolved": False},
+    26: {"family_tree": 172, "evolution_level": 0, "fully_evolved": True},
+    # Sandshrew, Sandslash
+    27: {"family_tree": 27, "evolution_level": 0, "fully_evolved": False},
+    28: {"family_tree": 27, "evolution_level": 22, "fully_evolved": True},
+    # Vulpix, Ninetales
+    37: {"family_tree": 37, "evolution_level": 0, "fully_evolved": False},
+    38: {"family_tree": 37, "evolution_level": 0, "fully_evolved": True},
+    # Igglybuff, Jigglypuff, Wigglytuff
+    174: {"family_tree": 174, "evolution_level": 0, "fully_evolved": False},
+    39: {"family_tree": 174, "evolution_level": 0, "fully_evolved": False},
+    40: {"family_tree": 174, "evolution_level": 0, "fully_evolved": True},
+    # Zubat, Golbat, Crobat
+    41: {"family_tree": 41, "evolution_level": 0, "fully_evolved": False},
+    42: {"family_tree": 41, "evolution_level": 22, "fully_evolved": False},
+    169: {"family_tree": 41, "evolution_level": 22, "fully_evolved": True},
+    # Oddish, Gloom, Vileplume, Bellossom
+    43: {"family_tree": 43, "evolution_level": 0, "fully_evolved": False},
+    44: {"family_tree": 43, "evolution_level": 21, "fully_evolved": False},
+    45: {"family_tree": 43, "evolution_level": 21, "fully_evolved": True},
+    182: {"family_tree": 43, "evolution_level": 21, "fully_evolved": True},
+    # Psyduck, Golduck
+    54: {"family_tree": 54, "evolution_level": 0, "fully_evolved": False},
+    55: {"family_tree": 54, "evolution_level": 33, "fully_evolved": True},
+    # Abra, Kadabra, Alakazam
+    63: {"family_tree": 63, "evolution_level": 0, "fully_evolved": False},
+    64: {"family_tree": 63, "evolution_level": 16, "fully_evolved": False},
+    65: {"family_tree": 63, "evolution_level": 16, "fully_evolved": True},
+    # Machop, Machoke, Machamp
+    66: {"family_tree": 66, "evolution_level": 0, "fully_evolved": False},
+    67: {"family_tree": 66, "evolution_level": 28, "fully_evolved": False},
+    68: {"family_tree": 66, "evolution_level": 28, "fully_evolved": True},
+    # Tentacool, Tentacruel
+    72: {"family_tree": 72, "evolution_level": 0, "fully_evolved": False},
+    73: {"family_tree": 72, "evolution_level": 30, "fully_evolved": True},
+    # Geodude, Graveler, Golem
+    74: {"family_tree": 74, "evolution_level": 0, "fully_evolved": False},
+    75: {"family_tree": 74, "evolution_level": 25, "fully_evolved": False},
+    76: {"family_tree": 74, "evolution_level": 25, "fully_evolved": True},
+    # Magnemite, Magneton
+    81: {"family_tree": 81, "evolution_level": 0, "fully_evolved": False},
+    82: {"family_tree": 81, "evolution_level": 30, "fully_evolved": True},
+    # Doduo, Dodrio
+    84: {"family_tree": 84, "evolution_level": 0, "fully_evolved": False},
+    85: {"family_tree": 84, "evolution_level": 31, "fully_evolved": True},
+    # Grimer, Muk
+    88: {"family_tree": 88, "evolution_level": 0, "fully_evolved": False},
+    89: {"family_tree": 88, "evolution_level": 38, "fully_evolved": True},
+    # Voltorb, Electrode
+    100: {"family_tree": 100, "evolution_level": 0, "fully_evolved": False},
+    101: {"family_tree": 100, "evolution_level": 30, "fully_evolved": True},
+    # Koffing, Weezing
+    109: {"family_tree": 109, "evolution_level": 0, "fully_evolved": False},
+    110: {"family_tree": 109, "evolution_level": 35, "fully_evolved": True},
+    # Heracross, Rhydon
+    111: {"family_tree": 111, "evolution_level": 0, "fully_evolved": False},
+    112: {"family_tree": 111, "evolution_level": 42, "fully_evolved": True},
+    # Goldeen, Seaking
+    118: {"family_tree": 118, "evolution_level": 0, "fully_evolved": False},
+    119: {"family_tree": 118, "evolution_level": 33, "fully_evolved": True},
+    # Staryu, Starmie
+    120: {"family_tree": 120, "evolution_level": 0, "fully_evolved": False},
+    121: {"family_tree": 120, "evolution_level": 0, "fully_evolved": True},
+    # Pinsir
+    127: {"family_tree": 127, "evolution_level": 0, "fully_evolved": True},
+    # Magikarp, Gyarados
+    129: {"family_tree": 129, "evolution_level": 0, "fully_evolved": False},
+    130: {"family_tree": 129, "evolution_level": 20, "fully_evolved": True},
+    # Chinchou, Lanturn
+    170: {"family_tree": 170, "evolution_level": 0, "fully_evolved": False},
+    171: {"family_tree": 170, "evolution_level": 27, "fully_evolved": True},
+    # Natu, Xatu
+    177: {"family_tree": 177, "evolution_level": 0, "fully_evolved": False},
+    178: {"family_tree": 177, "evolution_level": 25, "fully_evolved": True},
+    # Girafarig
+    203: {"family_tree": 203, "evolution_level": 0, "fully_evolved": True},
+    # Heracross
+    214: {"family_tree": 214, "evolution_level": 0, "fully_evolved": True},
+    # Slugma, Magcargo
+    218: {"family_tree": 218, "evolution_level": 0, "fully_evolved": False},
+    219: {"family_tree": 218, "evolution_level": 38, "fully_evolved": True},
+    # Corsola
+    222: {"family_tree": 222, "evolution_level": 0, "fully_evolved": True},
+    # Skarmory
+    227: {"family_tree": 227, "evolution_level": 0, "fully_evolved": True},
+    # Horsea, Seadra, Kingdra
+    116: {"family_tree": 116, "evolution_level": 0, "fully_evolved": False},
+    117: {"family_tree": 116, "evolution_level": 32, "fully_evolved": False},
+    230: {"family_tree": 116, "evolution_level": 32, "fully_evolved": True},
+    # Phanpy, Donphan
+    231: {"family_tree": 231, "evolution_level": 0, "fully_evolved": False},
+    232: {"family_tree": 231, "evolution_level": 25, "fully_evolved": True},
+    # Treeko, Grovyle, Sceptile
+    252: {"family_tree": 252, "evolution_level": 0, "fully_evolved": False},
+    253: {"family_tree": 252, "evolution_level": 16, "fully_evolved": False},
+    254: {"family_tree": 252, "evolution_level": 36, "fully_evolved": True},
+    # Torchic, Combusken, Blaziken
+    255: {"family_tree": 255, "evolution_level": 0, "fully_evolved": False},
+    256: {"family_tree": 255, "evolution_level": 16, "fully_evolved": False},
+    257: {"family_tree": 255, "evolution_level": 36, "fully_evolved": True},
+    # Mudkip, Marshtomp, Swampert
+    258: {"family_tree": 258, "evolution_level": 0, "fully_evolved": False},
+    259: {"family_tree": 258, "evolution_level": 16, "fully_evolved": False},
+    260: {"family_tree": 258, "evolution_level": 36, "fully_evolved": True},
+    # Poochyena, Mightyena
+    261: {"family_tree": 261, "evolution_level": 0, "fully_evolved": False},
+    262: {"family_tree": 261, "evolution_level": 18, "fully_evolved": True},
+    # Zigzagoon, Linoone
+    263: {"family_tree": 263, "evolution_level": 0, "fully_evolved": False},
+    264: {"family_tree": 263, "evolution_level": 20, "fully_evolved": True},
+    # Wurmple, Silcoon, Cascoon, Beautifly, Dustox
+    265: {"family_tree": 265, "evolution_level": 0, "fully_evolved": False},
+    266: {"family_tree": 265, "evolution_level": 7, "fully_evolved": False},
+    268: {"family_tree": 265, "evolution_level": 7, "fully_evolved": False},
+    267: {"family_tree": 265, "evolution_level": 10, "fully_evolved": True},
+    269: {"family_tree": 265, "evolution_level": 10, "fully_evolved": True},
+    # Lotad, Lombre, Ludicolo
+    270: {"family_tree": 270, "evolution_level": 0, "fully_evolved": False},
+    271: {"family_tree": 270, "evolution_level": 14, "fully_evolved": False},
+    272: {"family_tree": 270, "evolution_level": 14, "fully_evolved": True},
+    # Seedot, Nuzleaf, Shiftry
+    273: {"family_tree": 273, "evolution_level": 0, "fully_evolved": False},
+    274: {"family_tree": 273, "evolution_level": 14, "fully_evolved": False},
+    275: {"family_tree": 273, "evolution_level": 14, "fully_evolved": True},
+    # Taillow, Swellow
+    276: {"family_tree": 276, "evolution_level": 0, "fully_evolved": False},
+    277: {"family_tree": 276, "evolution_level": 22, "fully_evolved": True},
+    # Wingull, Pelipper
+    278: {"family_tree": 278, "evolution_level": 0, "fully_evolved": False},
+    279: {"family_tree": 278, "evolution_level": 25, "fully_evolved": True},
+    # Ralts, Kirlia, Gardevoir
+    280: {"family_tree": 280, "evolution_level": 0, "fully_evolved": False},
+    281: {"family_tree": 280, "evolution_level": 20, "fully_evolved": False},
+    282: {"family_tree": 280, "evolution_level": 30, "fully_evolved": True},
+    # Shroomish, Breloom
+    285: {"family_tree": 285, "evolution_level": 0, "fully_evolved": False},
+    286: {"family_tree": 285, "evolution_level": 23, "fully_evolved": True},
+    # Slakoth, Vigoroth, Slaking
+    287: {"family_tree": 287, "evolution_level": 0, "fully_evolved": False},
+    288: {"family_tree": 287, "evolution_level": 18, "fully_evolved": False},
+    289: {"family_tree": 287, "evolution_level": 36, "fully_evolved": True},
+    # Nincada, Ninjask, Shedinja
+    290: {"family_tree": 290, "evolution_level": 0, "fully_evolved": False},
+    291: {"family_tree": 290, "evolution_level": 20, "fully_evolved": True},
+    292: {"family_tree": 290, "evolution_level": 20, "fully_evolved": True},
+    # Whismur, Loudred, Exploud
+    293: {"family_tree": 293, "evolution_level": 0, "fully_evolved": False},
+    294: {"family_tree": 293, "evolution_level": 20, "fully_evolved": False},
+    295: {"family_tree": 293, "evolution_level": 40, "fully_evolved": True},
+    # Makuhita, Hariyama
+    296: {"family_tree": 296, "evolution_level": 0, "fully_evolved": False},
+    297: {"family_tree": 296, "evolution_level": 24, "fully_evolved": True},
+    # Azurill, Marill, Azumarill
+    298: {"family_tree": 298, "evolution_level": 0, "fully_evolved": False},
+    183: {"family_tree": 298, "evolution_level": 0, "fully_evolved": False},
+    184: {"family_tree": 298, "evolution_level": 18, "fully_evolved": True},
+    # Nosepass
+    299: {"family_tree": 299, "evolution_level": 0, "fully_evolved": True},
+    # Skitty, Delcatty
+    300: {"family_tree": 300, "evolution_level": 0, "fully_evolved": False},
+    301: {"family_tree": 300, "evolution_level": 0, "fully_evolved": True},
+    # Sableye
+    302: {"family_tree": 302, "evolution_level": 0, "fully_evolved": True},
+    # Mawile
+    303: {"family_tree": 303, "evolution_level": 0, "fully_evolved": True},
+    # Aron, Lairon, Aggron
+    304: {"family_tree": 304, "evolution_level": 0, "fully_evolved": False},
+    305: {"family_tree": 304, "evolution_level": 32, "fully_evolved": False},
+    306: {"family_tree": 304, "evolution_level": 42, "fully_evolved": True},
+    # Electrike, Manectric
+    309: {"family_tree": 309, "evolution_level": 0, "fully_evolved": False},
+    310: {"family_tree": 309, "evolution_level": 26, "fully_evolved": True},
+    # Plusle
+    311: {"family_tree": 311, "evolution_level": 0, "fully_evolved": True},
+    # Minun
+    312: {"family_tree": 312, "evolution_level": 0, "fully_evolved": True},
+    # Volbeat
+    313: {"family_tree": 313, "evolution_level": 0, "fully_evolved": True},
+    # Illumise
+    314: {"family_tree": 314, "evolution_level": 0, "fully_evolved": True},
+    # Gulpin, Swalot
+    316: {"family_tree": 316, "evolution_level": 0, "fully_evolved": False},
+    317: {"family_tree": 316, "evolution_level": 26, "fully_evolved": True},
+    # Carvanha, Sharpedo
+    318: {"family_tree": 318, "evolution_level": 0, "fully_evolved": False},
+    319: {"family_tree": 318, "evolution_level": 30, "fully_evolved": True},
+    # Wailmer, Wailord
+    320: {"family_tree": 320, "evolution_level": 0, "fully_evolved": False},
+    321: {"family_tree": 320, "evolution_level": 40, "fully_evolved": True},
+    # Numel, Camerupt
+    322: {"family_tree": 322, "evolution_level": 0, "fully_evolved": False},
+    323: {"family_tree": 322, "evolution_level": 33, "fully_evolved": True},
+    # Torkoal
+    324: {"family_tree": 324, "evolution_level": 0, "fully_evolved": True},
+    # Spoink, Grumpig
+    325: {"family_tree": 325, "evolution_level": 0, "fully_evolved": False},
+    326: {"family_tree": 325, "evolution_level": 32, "fully_evolved": True},
+    # Spinda
+    327: {"family_tree": 327, "evolution_level": 0, "fully_evolved": True},
+    # Trapinch, Vibrava, Flygon
+    328: {"family_tree": 328, "evolution_level": 0, "fully_evolved": False},
+    329: {"family_tree": 328, "evolution_level": 35, "fully_evolved": False},
+    330: {"family_tree": 328, "evolution_level": 45, "fully_evolved": True},
+    # Cacnea, Cacturne
+    331: {"family_tree": 331, "evolution_level": 0, "fully_evolved": False},
+    332: {"family_tree": 331, "evolution_level": 32, "fully_evolved": True},
+    # Swablu, Altaria
+    333: {"family_tree": 333, "evolution_level": 0, "fully_evolved": False},
+    334: {"family_tree": 333, "evolution_level": 35, "fully_evolved": True},
+    # Seviper
+    336: {"family_tree": 336, "evolution_level": 0, "fully_evolved": True},
+    # Solrock
+    338: {"family_tree": 338, "evolution_level": 0, "fully_evolved": True},
+    # Barboach, Whiscash
+    339: {"family_tree": 339, "evolution_level": 0, "fully_evolved": False},
+    340: {"family_tree": 339, "evolution_level": 30, "fully_evolved": True},
+    # Corphish, Crawdaunt
+    341: {"family_tree": 341, "evolution_level": 0, "fully_evolved": False},
+    342: {"family_tree": 341, "evolution_level": 30, "fully_evolved": True},
+    # Baltoy, Claydol
+    343: {"family_tree": 343, "evolution_level": 0, "fully_evolved": False},
+    344: {"family_tree": 343, "evolution_level": 36, "fully_evolved": True},
+    # Lileep, Cradily
+    345: {"family_tree": 345, "evolution_level": 0, "fully_evolved": False},
+    346: {"family_tree": 345, "evolution_level": 40, "fully_evolved": True},
+    # Anorith, Armaldo
+    347: {"family_tree": 347, "evolution_level": 0, "fully_evolved": False},
+    348: {"family_tree": 347, "evolution_level": 40, "fully_evolved": True},
+    # Feebas, Milotic
+    349: {"family_tree": 349, "evolution_level": 0, "fully_evolved": False},
+    350: {"family_tree": 349, "evolution_level": 0, "fully_evolved": True},
+    # Castform
+    351: {"family_tree": 351, "evolution_level": 0, "fully_evolved": True},
+    # Kecleon
+    352: {"family_tree": 352, "evolution_level": 0, "fully_evolved": True},
+    # Shuppet, Banette
+    353: {"family_tree": 353, "evolution_level": 0, "fully_evolved": False},
+    354: {"family_tree": 353, "evolution_level": 37, "fully_evolved": True},
+    # Duskull, Dusclops
+    355: {"family_tree": 355, "evolution_level": 0, "fully_evolved": False},
+    356: {"family_tree": 355, "evolution_level": 37, "fully_evolved": True},
+    # Tropius
+    357: {"family_tree": 357, "evolution_level": 0, "fully_evolved": True},
+    # Chimecho
+    358: {"family_tree": 358, "evolution_level": 0, "fully_evolved": True},
+    # Absol
+    359: {"family_tree": 359, "evolution_level": 0, "fully_evolved": True},
+    # Wynaut, Wobbuffet
+    360: {"family_tree": 360, "evolution_level": 0, "fully_evolved": False},
+    202: {"family_tree": 360, "evolution_level": 15, "fully_evolved": True},
+    # Snorunt, Glalie
+    361: {"family_tree": 361, "evolution_level": 0, "fully_evolved": False},
+    362: {"family_tree": 361, "evolution_level": 42, "fully_evolved": True},
+    # Spheal, Sealeo, Walrein
+    363: {"family_tree": 363, "evolution_level": 0, "fully_evolved": False},
+    364: {"family_tree": 363, "evolution_level": 32, "fully_evolved": False},
+    365: {"family_tree": 363, "evolution_level": 44, "fully_evolved": True},
+    # Clamperl, Huntail, Gorebyss
+    366: {"family_tree": 366, "evolution_level": 0, "fully_evolved": False},
+    367: {"family_tree": 366, "evolution_level": 0, "fully_evolved": True},
+    368: {"family_tree": 366, "evolution_level": 0, "fully_evolved": True},
+    # Relicanth
+    369: {"family_tree": 369, "evolution_level": 0, "fully_evolved": True},
+    # Luvdisc
+    370: {"family_tree": 370, "evolution_level": 0, "fully_evolved": True},
+    # Bagon, Shelgon, Salamence
+    371: {"family_tree": 371, "evolution_level": 0, "fully_evolved": False},
+    372: {"family_tree": 371, "evolution_level": 30, "fully_evolved": False},
+    373: {"family_tree": 371, "evolution_level": 50, "fully_evolved": True},
+    # Beldum, Metang, Metagross
+    374: {"family_tree": 374, "evolution_level": 0, "fully_evolved": False},
+    375: {"family_tree": 374, "evolution_level": 20, "fully_evolved": False},
+    376: {"family_tree": 374, "evolution_level": 45, "fully_evolved": True},
+    # Regirock
+    377: {"family_tree": 377, "evolution_level": 0, "fully_evolved": True},
+    # Regice
+    378: {"family_tree": 378, "evolution_level": 0, "fully_evolved": True},
+    # Registeel
+    379: {"family_tree": 379, "evolution_level": 0, "fully_evolved": True},
+    # Latias
+    380: {"family_tree": 380, "evolution_level": 0, "fully_evolved": True},
+    # Latios
+    381: {"family_tree": 381, "evolution_level": 0, "fully_evolved": True},
+    # Kyogre
+    382: {"family_tree": 382, "evolution_level": 0, "fully_evolved": True},
+    # Groudon
+    383: {"family_tree": 383, "evolution_level": 0, "fully_evolved": True},
+    # Rayquaza
+    384: {"family_tree": 384, "evolution_level": 0, "fully_evolved": True},
+    # Jirachi
+    385: {"family_tree": 385, "evolution_level": 0, "fully_evolved": True},
+    # Deoxys
+    386: {"family_tree": 386, "evolution_level": 0, "fully_evolved": True},
+}
 
 GEN3_DEFENSE_CHART = {
     "normal": {"fighting": 2.0, "ghost": 0.0},

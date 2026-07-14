@@ -315,7 +315,7 @@ class PokemonDataCleaner:
         pokemon_df = self._clean_pokemon_type_two_column(pokemon_df)
         pokemon_df = self._defense_attack_columns(pokemon_df)
         pokemon_df = self._filter_generation_abilities(pokemon_df, abilities_df)
-        pokemon_df = self._add_fully_evolved_flag(pokemon_df)
+        pokemon_df = self._add_evolution_logic(pokemon_df)
         pokemon_df = self._map_moves_by_type(pokemon_df, moves_df)
 
         defense_cols = sorted(
@@ -461,10 +461,17 @@ class PokemonDataCleaner:
 
         return pokemon_df
 
-    def _add_fully_evolved_flag(self, pokemon_df: pd.DataFrame) -> pd.DataFrame:
-        fully_evolved_ids = set(constants.FULLY_EVOLVED_IDS)
-        pokemon_df["fully_evolved"] = (
-            pokemon_df["pid"].apply(lambda x: x in fully_evolved_ids).astype(int)
+    def _add_evolution_logic(self, pokemon_df: pd.DataFrame) -> pd.DataFrame:
+        pokemon_df["family_tree"] = pokemon_df["pid"].map(
+            lambda x: constants.EVOLUTION_MAP.get(int(x), {}).get("family_tree", int(x))
+        )
+        pokemon_df["evolution_level"] = pokemon_df["pid"].map(
+            lambda x: constants.EVOLUTION_MAP.get(int(x), {}).get("evolution_level", 0)
+        )
+        pokemon_df["fully_evolved"] = pokemon_df["pid"].map(
+            lambda x: int(
+                constants.EVOLUTION_MAP.get(int(x), {}).get("fully_evolved", 1)
+            )
         )
         return pokemon_df
 

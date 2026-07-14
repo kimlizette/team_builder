@@ -232,6 +232,7 @@ def run_team_generation_pipeline(
         available_pool=available_pool_ids,
         enemy_team=enemy_team,
         available_items=available_items,
+        starter_id=starter_id,
     )
 
     best_team = top_teams[0] if top_teams else []
