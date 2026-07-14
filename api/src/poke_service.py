@@ -131,10 +131,10 @@ def filter_by_encounter(
     pokemon_df: pd.DataFrame, encounter_id: str, starter_id: int
 ) -> pd.DataFrame:
 
-    pokemon_df = pokemon_df[pokemon_df["obtainable"]].copy()
+    base_df = pokemon_df[pokemon_df["obtainable"]].copy()
     if encounter_id == "custom":
         log.info("Custom encounter provided. Defaulting to full pool milestone context")
-        filtered_df = pokemon_df.copy()
+        filtered_df = base_df.copy()
 
     else:
         encounter_key = encounter_id.strip().lower()
@@ -145,10 +145,10 @@ def filter_by_encounter(
             log.warning(
                 f"Encounter '{encounter_key}' not found in config mapping keys. Using full milestone pool."
             )
-            filtered_df = pokemon_df.copy()
+            filtered_df = base_df.copy()
         else:
             allowed_ids = constants.CATCHABLE_MILESTONES[encounter_key]
-            filtered_df = pokemon_df[pokemon_df["pid"].isin(allowed_ids)].copy()
+            filtered_df = base_df[base_df["pid"].isin(allowed_ids)].copy()
 
     # Consider only starter and its evolutions
     if starter_id in constants.STARTERS:
@@ -162,35 +162,35 @@ def filter_by_encounter(
         filtered_df = filtered_df[~filtered_df["pid"].isin(omitted_ids)].copy()
         log.info(f"Dropping {omitted_ids} pokemon_ids")
 
-    # 2. Enrich DF with Evo Data
-    pokemon_df["family_tree"] = pokemon_df["pid"].map(
+    # Enrich the filtered dataframe with evolution metadata and prune within that pool.
+    filtered_df = filtered_df.copy()
+    filtered_df["family_tree"] = filtered_df["pid"].map(
         lambda x: constants.EVOLUTION_MAP.get(x, {}).get("family_tree", x)
     )
-    pokemon_df["evolution_level"] = pokemon_df["pid"].map(
+    filtered_df["evolution_level"] = filtered_df["pid"].map(
         lambda x: constants.EVOLUTION_MAP.get(x, {}).get("evolution_level", 0)
     )
-    pokemon_df["fully_evolved"] = pokemon_df["pid"].map(
+    filtered_df["fully_evolved"] = filtered_df["pid"].map(
         lambda x: int(constants.EVOLUTION_MAP.get(x, {}).get("fully_evolved", 1))
     )
 
-    pokemon_df["bst"] = pokemon_df[constants.STATS_COLS].sum(axis=1)
+    stats_cols = [col for col in constants.STATS_COLS if col in filtered_df.columns]
+    if stats_cols:
+        filtered_df["bst"] = filtered_df[stats_cols].sum(axis=1)
+    else:
+        filtered_df["bst"] = 0
+
     avg_opponent_level = _get_average_level(encounter_id)
     log.info(f"Average opponent level: {avg_opponent_level}")
-    # 3. Evolutionary Pruning
     level_cap = avg_opponent_level + 5
     pruned_ids = []
 
-    # Group by family tree to ensure we only pick one representative per line
-    for tree_id, family in pokemon_df.groupby("family_tree"):
-        # Filter: Keep only members reachable within level cap
+    for _, family in filtered_df.groupby("family_tree"):
         viable = family[family["evolution_level"] <= level_cap]
 
         if viable.empty:
             continue
 
-        # Strategy:
-        # 1. Prefer Fully Evolved AND within level cap
-        # 2. If no fully evolved fits, pick the form with the highest BST
         fully_evolved = viable[viable["fully_evolved"] == 1]
 
         if not fully_evolved.empty:
@@ -199,7 +199,7 @@ def filter_by_encounter(
             best_stage = viable.loc[viable["bst"].idxmax()]
             pruned_ids.append(int(best_stage["pid"]))
 
-    filtered_df = pokemon_df[pokemon_df["pid"].isin(pruned_ids)].copy()
+    filtered_df = filtered_df[filtered_df["pid"].isin(pruned_ids)].copy()
 
     log.info(f"Available Pokemon pool contains {len(filtered_df)} records")
     return filtered_df
