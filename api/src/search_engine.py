@@ -16,10 +16,9 @@ log: logging.Logger = logging.getLogger(__name__)
 
 class PokemonGeneticOptimizer:
     def __init__(
-        self, model, scaler, master_df: pd.DataFrame, combined_assets_df: pd.DataFrame
+        self, model, master_df: pd.DataFrame, combined_assets_df: pd.DataFrame
     ):
         self.model = model
-        self.scaler = scaler
 
         # Optimize indexing for lightning-fast lookups
         self.master_df = (

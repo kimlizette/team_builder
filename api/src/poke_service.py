@@ -18,8 +18,6 @@ ai_assets_path: Path = Path("storage")
 # AI Assets
 log.debug("Loading AI assets")
 model = load_model(ai_assets_path / "matchup_evaluator.keras", compile=False)
-scaler = joblib.load(ai_assets_path / "stat_scaler.pkl")
-
 
 def get_trainer_team_details(
     trainer_name: str,
@@ -224,7 +222,6 @@ def run_team_generation_pipeline(
 
     optimizer = PokemonGeneticOptimizer(
         model=model,
-        scaler=scaler,
         master_df=pokemon_df,
         combined_assets_df=combined_assets_df,
     )
@@ -295,4 +292,4 @@ def run_team_generation_pipeline(
     }
 
 
-# print(run_team_generation_pipeline(252, "glacia"))
+print(run_team_generation_pipeline(252, "glacia"))
