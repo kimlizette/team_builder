@@ -2,6 +2,7 @@
 import logging
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
 from tensorflow.keras.models import load_model
 
@@ -111,9 +112,25 @@ def get_trainer_team_details(
     return result_df[front_cols + other_cols]
 
 
+def _get_average_level(encounter_id):
+    try:
+        opponent_data = helper.json_to_dict("trainers_clean")
+
+        for trainer in opponent_data:
+            if trainer.get("trainer_name") == encounter_id.lower():
+                levels = [p.get("pokemon_lvl") for p in trainer.get("pokemon_team", [])]
+                return np.mean(levels) if levels else None
+
+        return None
+    except Exception as e:
+        print(f"Error: {e}")
+        return None
+
+
 def filter_by_encounter(
     pokemon_df: pd.DataFrame, encounter_id: str, starter_id: int
 ) -> pd.DataFrame:
+
     pokemon_df = pokemon_df[pokemon_df["obtainable"]].copy()
     if encounter_id == "custom":
         log.info("Custom encounter provided. Defaulting to full pool milestone context")
@@ -142,6 +159,46 @@ def filter_by_encounter(
 
         filtered_df = filtered_df[~filtered_df["pid"].isin(omitted_ids)].copy()
         log.info(f"Dropping {omitted_ids} pokemon_ids")
+
+    # 2. Enrich DF with Evo Data
+    pokemon_df["family_tree"] = pokemon_df["pid"].map(
+        lambda x: constants.EVOLUTION_MAP.get(x, {}).get("family_tree", x)
+    )
+    pokemon_df["evolution_level"] = pokemon_df["pid"].map(
+        lambda x: constants.EVOLUTION_MAP.get(x, {}).get("evolution_level", 0)
+    )
+    pokemon_df["is_fully_evolved"] = pokemon_df["pid"].map(
+        lambda x: int(constants.EVOLUTION_MAP.get(x, {}).get("is_fully_evolved", 1))
+    )
+
+    stats_cols = ["hp", "attack", "defense", "sp_attack", "sp_defense", "speed"]
+    pokemon_df["bst"] = pokemon_df[stats_cols].sum(axis=1)
+    avg_opponent_level = _get_average_level(encounter_id)
+    log.info(f"Average opponent level: {avg_opponent_level}")
+    # 3. Evolutionary Pruning
+    level_cap = avg_opponent_level + 5
+    pruned_ids = []
+
+    # Group by family tree to ensure we only pick one representative per line
+    for tree_id, family in pokemon_df.groupby("family_tree"):
+        # Filter: Keep only members reachable within level cap
+        viable = family[family["evolution_level"] <= level_cap]
+
+        if viable.empty:
+            continue
+
+        # Strategy:
+        # 1. Prefer Fully Evolved AND within level cap
+        # 2. If no fully evolved fits, pick the form with the highest BST
+        fully_evolved = viable[viable["is_fully_evolved"] == 1]
+
+        if not fully_evolved.empty:
+            pruned_ids.append(int(fully_evolved.iloc[0]["pid"]))
+        else:
+            best_stage = viable.loc[viable["bst"].idxmax()]
+            pruned_ids.append(int(best_stage["pid"]))
+
+    filtered_df = pokemon_df[pokemon_df["pid"].isin(pruned_ids)].copy()
 
     log.info(f"Available Pokemon pool contains {len(filtered_df)} records")
     return filtered_df
@@ -284,12 +341,14 @@ def run_team_generation_pipeline(
             }
         )
 
-    return {
+    result = {
         "teams": payload_teams,
         "items": rec_items,
         "berries": rec_berries,
         "tips": ai_battle_tips,
     }
+    print(result)
+    return result
 
 
-print(run_team_generation_pipeline(252, "glacia"))
+run_team_generation_pipeline(252, "glacia")
