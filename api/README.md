@@ -15,10 +15,6 @@ ollama run llama3
 ```bash
 python -m offline.offline_pipeline
 ```
-Optional
-```bash
-python -m offline.offline_pipeline --sanity-check
-```
 
 # Run Main
 ```bash
