@@ -4,7 +4,7 @@
   "description": "Pokemon Emerald Team Generator",
   "type": "module",
   "scripts": {
-    "predev": "lsof -ti:5001 | xargs kill -9 2>/dev/null || true",
+    "predev": "npx kill-port 5001",
     "dev": "concurrently --kill-others --kill-others-on-fail --raw \"npm run server\" \"npm run client\"",
     "server": "nodemon server/index.js",
     "client": "vite",
