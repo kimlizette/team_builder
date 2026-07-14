@@ -167,7 +167,7 @@ def filter_by_encounter(
     pokemon_df["evolution_level"] = pokemon_df["pid"].map(
         lambda x: constants.EVOLUTION_MAP.get(x, {}).get("evolution_level", 0)
     )
-    pokemon_df["is_fully_evolved"] = pokemon_df["pid"].map(
+    pokemon_df["fully_evolved"] = pokemon_df["pid"].map(
         lambda x: int(constants.EVOLUTION_MAP.get(x, {}).get("is_fully_evolved", 1))
     )
 
