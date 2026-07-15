@@ -21,31 +21,36 @@ class PokemonMatchupGenerator:
         return self._pokemon_move_types_lookup[idx]
 
     def _get_interaction_vector(self, p1_types_bin, p2_types_bin):
-        # Extract names from the bit-vector
         type_names = [col.replace("type_", "").lower() for col in constants.TYPE_COLS]
-        p1_types = [type_names[i] for i in np.where(p1_types_bin == 1)[0]]
-        p2_types = [type_names[i] for i in np.where(p2_types_bin == 1)[0]]
+
+        p1_weighted = {
+            type_names[i]: val for i, val in enumerate(p1_types_bin) if val > 0
+        }
+        p2_weighted = {
+            type_names[i]: val for i, val in enumerate(p2_types_bin) if val > 0
+        }
 
         # Offensive Vector
         offensive_v = []
         for t in type_names:
             multiplier = 1.0
-            for e in p2_types:
-                multiplier *= constants.GEN3_ATTACK_CHART.get(t, {}).get(e, 1.0)
+            for e_type, e_weight in p2_weighted.items():
+                base_mult = constants.GEN3_ATTACK_CHART.get(t, {}).get(e_type, 1.0)
+                adjusted_mult = max(0.0, 1.0 + (base_mult - 1.0) * e_weight)
+                multiplier *= adjusted_mult
 
-            # Use a small offset (epsilon) to prevent log(0)
             offensive_v.append(np.log2(multiplier + 1e-9))
 
         # Defensive Vector
         defensive_v = []
         for t in type_names:
             multiplier = 1.0
-            for my_t in p1_types:
-                multiplier *= constants.GEN3_DEFENSE_CHART.get(my_t, {}).get(t, 1.0)
+            for my_type, my_weight in p1_weighted.items():
+                base_mult = constants.GEN3_DEFENSE_CHART.get(my_type, {}).get(t, 1.0)
+                adjusted_mult = max(0.0, 1.0 + (base_mult - 1.0) * my_weight)
+                multiplier *= adjusted_mult
 
-            # Same fix here
             defensive_v.append(np.log2(multiplier + 1e-9))
-
         return np.concatenate([offensive_v, defensive_v])
 
     def generate_dataset(
@@ -70,15 +75,11 @@ class PokemonMatchupGenerator:
         asset_values = combined_assets.values.astype(float)
         master_df.columns = master_df.columns.astype(str)
 
-        ability_cols = [col for col in master_df.columns if col.startswith("ability_")]
-        move_cols = [col for col in master_df.columns if col.startswith("move_")]
         defense_cols = [col for col in master_df.columns if col.startswith("defense_")]
         attack_cols = [col for col in master_df.columns if col.startswith("attack_")]
 
         bio_feature_cols = (
-            constants.TYPE_COLS
-            + defense_cols
-            + attack_cols  # + ability_cols + move_cols
+            constants.STATS_COLS + constants.TYPE_COLS + defense_cols + attack_cols
         )
         all_bios = master_df[bio_feature_cols].values.astype(float)
 
@@ -115,35 +116,10 @@ class PokemonMatchupGenerator:
         )
 
         X_data, y_data = [], []
-        # 1. Pre-compute Base Stat Totals (assuming first 6 columns are stats)
-        stats_only = (
-            master_df.iloc[:, 0:6].apply(pd.to_numeric, errors="coerce").fillna(0)
-        )
-        bsts = stats_only.sum(axis=1)
-
-        # 2. Define your thresholds (bottom 25% = weak, top 25% = strong)
-        weak_threshold = np.percentile(bsts, 25)
-        strong_threshold = np.percentile(bsts, 75)
-
-        weak_indices = np.where(bsts < weak_threshold)[0]
-        strong_indices = np.where(bsts > strong_threshold)[0]
-
-        log.info(
-            f"Pools created: {len(weak_indices)} weak, {len(strong_indices)} strong."
-        )
 
         for i in range(num_samples):
-            # 30% chance for an "Upset Scenario", 70% random
-            is_upset = i < int(num_samples * 0.3)
-
-            if is_upset and len(weak_indices) > 0 and len(strong_indices) > 0:
-                # Force: Weak vs Strong
-                idx1 = np.random.choice(weak_indices)
-                idx2 = np.random.choice(strong_indices)
-            else:
-                # Random pairing
-                idx1 = np.random.randint(0, len(master_df))
-                idx2 = np.random.randint(0, len(master_df))
+            idx1 = np.random.randint(0, len(master_df))
+            idx2 = np.random.randint(0, len(master_df))
 
             p1_bio = all_bios[idx1]
             p2_bio = all_bios[idx2]
@@ -164,13 +140,14 @@ class PokemonMatchupGenerator:
             p2_types = p2_bio[6 : 6 + num_types]
 
             type_interaction_vector = self._get_interaction_vector(p1_types, p2_types)
+
             # PLAYER 1: Offensive and Defensive
             p1_attack_modifier = 1.0
             p1_defense_modifier = 1.0
             p1_available_move_types = self._get_pokemon_move_types(idx1)
 
             if not p1_available_move_types:
-                p1_available_move_types = np.where(p1_types == 1)[0].tolist()
+                p1_available_move_types = np.where(p1_types > 0)[0].tolist()
 
             if p1_available_move_types:
                 p1_atk_mods = []
@@ -203,7 +180,7 @@ class PokemonMatchupGenerator:
             p2_available_move_types = self._get_pokemon_move_types(idx2)
 
             if not p2_available_move_types:
-                p2_available_move_types = np.where(p2_types == 1)[0].tolist()
+                p2_available_move_types = np.where(p2_types > 0)[0].tolist()
 
             if p2_available_move_types:
                 p2_atk_mods = []
@@ -230,30 +207,19 @@ class PokemonMatchupGenerator:
                 if p2_def_mods:
                     p2_defense_modifier = max(p2_def_mods)
 
-            # High defense is BAD (taking more damage) -
-            # High attack is GOOD (dealing more damage) +
-            p1_total_power = (p1_attack_modifier * 1.5) - (p1_defense_modifier * 1.0)
-            p2_total_power = (p2_attack_modifier * 1.5) - (p2_defense_modifier * 1.0)
+            p1_total_power = (p1_attack_modifier * 2.5) - (p1_defense_modifier * 0.8)
+            p2_total_power = (p2_attack_modifier * 2.5) - (p2_defense_modifier * 0.8)
 
             type_advantage_bonus = (p1_total_power - p2_total_power) * 2.5
             total_raw_score = type_advantage_bonus
 
-            if is_upset:
-                if type_advantage_bonus > 0:
-                    type_advantage_bonus += 2.0  # Force the win for the weak one
-
-            total_raw_score = type_advantage_bonus
             y_advantage = 1 / (1 + np.exp(-total_raw_score))
 
             # Tips
             tip_scenario_class = 0
 
-            # Class 1: Severe Specific Threat
-            if 15 in p2_available_move_types and p1_defense_modifier > 1.5:
-                tip_scenario_class = 1
-
             # Class 2: Walled & Vulnerable
-            elif p1_attack_modifier <= 1.0 and p1_defense_modifier > 1.0:
+            if p1_attack_modifier <= 1.0 and p1_defense_modifier > 1.0:
                 tip_scenario_class = 2
 
             # Class 3: Offensive Sweeper

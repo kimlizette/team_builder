@@ -24,7 +24,7 @@ class PokemonNNTrainer:
         self.X_out_file = self.storage_dir / "X_offline_train.npy"
         self.y_out_file = self.storage_dir / "y_offline_train.npy"
 
-        self.num_interaction = 18
+        self.num_interaction = 36
 
         # Configuration hyper-parameters
         self.input_shape = ()
@@ -45,22 +45,12 @@ class PokemonNNTrainer:
         NUM_TYPES = len(constants.TYPE_COLS)
         NUM_ASSETS = 40
 
-        # Calculate how much space is left for the bio block
-        # Total = (2 * Bio) + (2 * Assets) + Interaction
-        # Bio_Block = (Total - (2 * Assets) - Interaction) / 2
-        total_features = X.shape[1]
-        bio_len_per_pkmn = (
-            total_features - (2 * NUM_ASSETS) - self.num_interaction
-        ) // 2
-
-        # Define the structure of a SINGLE Pokemon block
-        # Order: Stats(6), Types(N), Defense(N), Attack(N), Ability(...)
+        # Define the structure of a single Pokemon block
         pkmn_block = (
             ["stat_"] * 6
             + ["type_"] * NUM_TYPES
             + ["defense_"] * NUM_TYPES
             + ["attack_"] * NUM_TYPES
-            # + ["ability_"] * (bio_len_per_pkmn - 6 - (3 * NUM_TYPES))
         )
 
         # Build the full map based on your concatenation order:
@@ -77,15 +67,12 @@ class PokemonNNTrainer:
             X, y, test_size=self.test_size, random_state=self.random_state
         )
 
-        # 2. Scaling (Now includes interaction features)
+        # 2. Scaling
         self.scaler = StandardScaler()
-        # Scale everything except the binary interaction/type flags if preferred,
-        # but scaling everything is safer for NNs.
         X_train = self.scaler.fit_transform(X_train)
         X_val = self.scaler.transform(X_val)
 
-        # 3. Transform (Keep your existing dominant feature logic)
-        # Note: 'player_1_block_length' is the bio block + asset block
+        # 3. Transform
         player_1_block_len = len(pkmn_block) + NUM_ASSETS
 
         X_train = transform_dominant_features(
@@ -112,18 +99,17 @@ class PokemonNNTrainer:
         stat_input = Input(shape=stat_shape, name="stat_input")
         math_input = Input(shape=math_shape, name="math_input")
 
-        # 2. Stat Branch: Focuses on "Raw Power"
+        # 2. Stat Branch
         stat_branch = Dense(64, activation="relu", kernel_regularizer=l2(0.001))(
             stat_input
         )
         stat_branch = Dropout(0.3)(stat_branch)
 
-        # 3. Math Branch: Focuses on "Type Interaction"
-        # This branch is "forced" to learn the Type Chart logic
+        # 3. Math Branch
         math_branch = Dense(32, activation="relu")(math_input)
         math_branch = Dense(32, activation="relu")(math_branch)
 
-        # 4. Concatenate: Combine "Raw Power" with "Symbolic Logic"
+        # 4. Concatenate
         combined = Concatenate()([stat_branch, math_branch])
 
         # 5. Decision Branch
@@ -140,13 +126,13 @@ class PokemonNNTrainer:
         model.compile(
             optimizer=Adam(learning_rate=0.001),
             loss={
-                "advantage_output": "huber",  # More robust than MSE
+                "advantage_output": "huber",
                 "tip_output": "sparse_categorical_crossentropy",
             },
             loss_weights={
                 "advantage_output": 5.0,
                 "tip_output": 1.0,
-            },  # Slightly more balance
+            },
             metrics={"advantage_output": "mae", "tip_output": "accuracy"},
         )
 
@@ -167,13 +153,10 @@ class PokemonNNTrainer:
 
         # 1. Split the data
         X_train_main = X_train[:, :-36]
-        raw_train_math = X_train[:, -36:]
+        X_train_math = X_train[:, -36:]
 
         X_val_main = X_val[:, :-36]
-        raw_val_math = X_val[:, -36:]
-
-        X_train_math = raw_train_math[:, :18] - raw_train_math[:, 18:]
-        X_val_math = raw_val_math[:, :18] - raw_val_math[:, 18:]
+        X_val_math = X_val[:, -36:]
 
         early_stop = EarlyStopping(
             monitor="val_loss",
