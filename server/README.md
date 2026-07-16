@@ -1,4 +1,4 @@
-# Pokemon Emerald Team Generator
+# Pokemon Emerald Line Matching
 
 A web application that helps you generate optimal Pokemon teams for battles against Gym Leaders, Elite Four members, and rivals in Pokemon Emerald.
 

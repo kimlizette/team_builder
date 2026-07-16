@@ -1,7 +1,7 @@
 {
   "name": "pokemon-team-generator",
   "version": "1.0.0",
-  "description": "Pokemon Emerald Team Generator",
+  "description": "Pokemon Emerald Line Matching",
   "type": "module",
   "scripts": {
     "predev": "npx kill-port 5001",

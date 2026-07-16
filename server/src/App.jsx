@@ -228,7 +228,7 @@ function App() {
       <Content className="app-content">
         <Grid className="app-grid">
           <Column lg={16} md={8} sm={4}>
-            <h1 className="app-title">Pokemon Emerald Team Generator</h1>
+            <h1 className="app-title">Pokemon Emerald Line Matching</h1>
           </Column>
 
           {/* Input Section */}

@@ -109,6 +109,7 @@ EMERALD_IDS: list[int] = [
 
 # Source: https://pokemondb.net/emerald
 UNOBTAINABLE_IDS: list[int] = [283, 284, 307, 308, 315, 335, 337]
+
 # Source: https://www.serebii.net/emerald/gym.shtml
 BOSS_ITEMS: dict[int, str] = {
     299: "oran berry",  # Nosepass
@@ -677,234 +678,233 @@ RIVALS = [
     {
         "trainer_name": "rival1",
         "pokemon_team": [
-            {
+            {  # Torchic if player has Treecko
                 "pokedex_id": 255,
                 "pokemon_lvl": 5,
                 "player_starter_dependency": 252,
-            },  # Torchic if player has Treecko
-            {
+            },
+            {  # Mudkip if player has Torchic
                 "pokedex_id": 258,
                 "pokemon_lvl": 5,
                 "player_starter_dependency": 255,
-            },  # Mudkip if player has Torchic
-            {
+            },
+            {  # Treecko if player has Mudkip
                 "pokedex_id": 252,
                 "pokemon_lvl": 5,
                 "player_starter_dependency": 258,
-            },  # Treecko if player has Mudkip
+            },
         ],
     },
     {
         "trainer_name": "rival2",
         "pokemon_team": [
-            # Track 1: Player chose Treecko (252)
+            # Lotad and Torchic if player has Treecko
             {
                 "pokedex_id": 270,
                 "pokemon_lvl": 13,
                 "player_starter_dependency": 252,
-            },  # Lotad
+            },
             {
                 "pokedex_id": 255,
                 "pokemon_lvl": 15,
                 "player_starter_dependency": 252,
-            },  # Torchic
-            # Track 2: Player chose Torchic (255)
+            },
+            # Torkoal and Mudkip if player has Torchic
             {
                 "pokedex_id": 324,
                 "pokemon_lvl": 13,
                 "player_starter_dependency": 255,
-            },  # Torkoal (From your text)
+            },
             {
                 "pokedex_id": 258,
                 "pokemon_lvl": 15,
                 "player_starter_dependency": 255,
-            },  # Mudkip
-            # Track 3: Player chose Mudkip (258)
+            },
+            # Wingull and Treecko if player has Mudkip
             {
                 "pokedex_id": 278,
                 "pokemon_lvl": 13,
                 "player_starter_dependency": 258,
-            },  # Wingull
+            },
             {
                 "pokedex_id": 252,
                 "pokemon_lvl": 15,
                 "player_starter_dependency": 258,
-            },  # Treecko
+            },
         ],
     },
-    # Add this right below your rival1 and rival2 configurations inside constants.py
     {
-        "trainer_name": "rival3",  # Route 110 Battle
+        "trainer_name": "rival3",
         "pokemon_team": [
-            # Track 1: Player chose Treecko (252)
+            # Wingull, Lombre and Combusken if player has Treecko
             {
                 "pokedex_id": 278,
                 "pokemon_lvl": 18,
                 "player_starter_dependency": 252,
-            },  # Wingull
+            },
             {
                 "pokedex_id": 271,
                 "pokemon_lvl": 18,
                 "player_starter_dependency": 252,
-            },  # Lombre
+            },
             {
                 "pokedex_id": 256,
                 "pokemon_lvl": 20,
                 "player_starter_dependency": 252,
-            },  # Combusken
-            # Track 2: Player chose Torchic (255)
+            },
+            # Lombre, Slugma and Marshtomp if player has Torchic
             {
                 "pokedex_id": 271,
                 "pokemon_lvl": 18,
                 "player_starter_dependency": 255,
-            },  # Lombre
+            },
             {
                 "pokedex_id": 218,
                 "pokemon_lvl": 18,
                 "player_starter_dependency": 255,
-            },  # Slugma
+            },
             {
                 "pokedex_id": 259,
                 "pokemon_lvl": 20,
                 "player_starter_dependency": 255,
-            },  # Marshtomp
-            # Track 3: Player chose Mudkip (258)
+            },
+            # Wingull, Slugma and Grovyle if player has Mudkip
             {
                 "pokedex_id": 278,
                 "pokemon_lvl": 18,
                 "player_starter_dependency": 258,
-            },  # Wingull
+            },
             {
                 "pokedex_id": 218,
                 "pokemon_lvl": 18,
                 "player_starter_dependency": 258,
-            },  # Slugma
+            },
             {
                 "pokedex_id": 253,
                 "pokemon_lvl": 20,
                 "player_starter_dependency": 258,
-            },  # Grovyle
+            },
         ],
     },
     {
-        "trainer_name": "rival4",  # Route 119 Battle
+        "trainer_name": "rival4",
         "pokemon_team": [
-            # Track 1: Player chose Treecko (252)
+            # Pelipper, Lombre and Combusken if player has Treecko
             {
                 "pokedex_id": 279,
                 "pokemon_lvl": 29,
                 "player_starter_dependency": 252,
-            },  # Pelipper
+            },
             {
                 "pokedex_id": 271,
                 "pokemon_lvl": 29,
                 "player_starter_dependency": 252,
-            },  # Lombre
+            },
             {
                 "pokedex_id": 256,
                 "pokemon_lvl": 31,
                 "player_starter_dependency": 252,
-            },  # Combusken
-            # Track 2: Player chose Torchic (255)
+            },
+            # Lombre, Slugma and Marshtomp if player has Torchic
             {
                 "pokedex_id": 271,
                 "pokemon_lvl": 29,
                 "player_starter_dependency": 255,
-            },  # Lombre
+            },
             {
                 "pokedex_id": 218,
                 "pokemon_lvl": 29,
                 "player_starter_dependency": 255,
-            },  # Slugma
+            },
             {
                 "pokedex_id": 259,
                 "pokemon_lvl": 31,
                 "player_starter_dependency": 255,
-            },  # Marshtomp
-            # Track 3: Player chose Mudkip (258)
+            },
+            # Slugma, Lombre and Grovyle if player has Mudkip
             {
                 "pokedex_id": 218,
                 "pokemon_lvl": 29,
                 "player_starter_dependency": 258,
-            },  # Slugma
+            },
             {
                 "pokedex_id": 271,
                 "pokemon_lvl": 29,
                 "player_starter_dependency": 258,
-            },  # Lombre
+            },
             {
                 "pokedex_id": 253,
                 "pokemon_lvl": 31,
                 "player_starter_dependency": 258,
-            },  # Grovyle
+            },
         ],
     },
     {
-        "trainer_name": "rival5",  # Lilycove City Battle (Optional)
+        "trainer_name": "rival5",
         "pokemon_team": [
-            # Track 1: Player chose Treecko (252)
+            # Tropius, Pelipper, Ludicolo and Combusken if player has Treecko
             {
                 "pokedex_id": 357,
                 "pokemon_lvl": 31,
                 "player_starter_dependency": 252,
-            },  # Tropius
+            },
             {
                 "pokedex_id": 279,
                 "pokemon_lvl": 32,
                 "player_starter_dependency": 252,
-            },  # Pelipper
+            },
             {
                 "pokedex_id": 272,
                 "pokemon_lvl": 32,
                 "player_starter_dependency": 252,
-            },  # Ludicolo
+            },
             {
                 "pokedex_id": 256,
                 "pokemon_lvl": 34,
                 "player_starter_dependency": 252,
-            },  # Combusken
-            # Track 2: Player chose Torchic (255)
+            },
+            # Tropius, Ludicolo, Slugma and Marshtomp if player has Torchic
             {
                 "pokedex_id": 357,
                 "pokemon_lvl": 31,
                 "player_starter_dependency": 255,
-            },  # Tropius
+            },
             {
                 "pokedex_id": 272,
                 "pokemon_lvl": 32,
                 "player_starter_dependency": 255,
-            },  # Ludicolo
+            },
             {
                 "pokedex_id": 218,
                 "pokemon_lvl": 32,
                 "player_starter_dependency": 255,
-            },  # Slugma
+            },
             {
                 "pokedex_id": 259,
                 "pokemon_lvl": 34,
                 "player_starter_dependency": 255,
-            },  # Marshtomp
-            # Track 3: Player chose Mudkip (258)
+            },
+            # Tropius, Slugma, Pelipper and Grovyle if player has Mudkip
             {
                 "pokedex_id": 357,
                 "pokemon_lvl": 31,
                 "player_starter_dependency": 258,
-            },  # Tropius
+            },
             {
                 "pokedex_id": 218,
                 "pokemon_lvl": 32,
                 "player_starter_dependency": 258,
-            },  # Slugma
+            },
             {
                 "pokedex_id": 279,
                 "pokemon_lvl": 32,
                 "player_starter_dependency": 258,
-            },  # Pelipper
+            },
             {
                 "pokedex_id": 253,
                 "pokemon_lvl": 34,
                 "player_starter_dependency": 258,
-            },  # Grovyle
+            },
         ],
     },
 ]
@@ -941,247 +941,234 @@ BOSS_CHRON_ORDER = [
 
 # Source: https://docs.google.com/document/d/1cn5awGNEVZx3wuv-2EsIn3e746RfH5-Spm7mnP-_PxU/edit?tab=t.0
 CATCHABLE_MILESTONES = {
-    # --- Rival 1: Route 103 ---
-    # Only Level 5 starters are physically obtainable. No Poké Balls yet.
+    # Rival 1: Route 103
     "rival1": [
         252,  # Treecko
         255,  # Torchic
         258,  # Mudkip
     ],
-    # --- Pre-Badge #1: Roxanne (Rustboro Gym) ---
-    # Poké Balls unlocked. Early routes, Petalburg Woods, and Rusturf Tunnel are accessible.
+    # 1: Roxanne (Rustboro Gym)
     "roxanne": [
-        253,
-        254,  # Grovyle, Sceptile (Evolutions unlocked via leveling)
-        256,
-        257,  # Combusken, Blaziken
-        259,
-        260,  # Marshtomp, Swampert
-        261,
-        262,  # Poochyena, Mightyena
-        263,
-        264,  # Zigzagoon, Linoone
-        265,
-        266,
-        267,
-        268,
-        269,  # Wurmple line
-        270,
-        271,
-        272,  # Lotad, Lombre, Ludicolo
-        273,
-        274,
-        275,  # Seedot, Nuzleaf, Shiftry
-        276,
-        277,  # Taillow, Swellow
-        278,
-        279,  # Wingull, Pelipper
-        280,
-        281,
-        282,  # Ralts, Kirlia, Gardevoir
-        285,
-        286,  # Shroomish, Breloom
-        287,
-        288,
-        289,  # Slakoth, Vigoroth, Slaking
-        290,
-        291,
-        292,  # Nincada, Ninjask, Shedinja
-        293,
-        294,
-        295,  # Whismur, Loudred, Exploud
-        300,
-        301,  # Skitty, Delcatty
-        63,
-        64,  # Abra, Kadabra
-        183,
-        184,  # Marill, Azumarill
+        253,  # Grovyle
+        254,  # Sceptile
+        256,  # Combusken
+        257,  # Blaziken
+        259,  # Marshtomp
+        260,  # Swampert
+        261,  # Poochyena
+        262,  # Mightyena
+        263,  # Zigzagoon
+        264,  # Linoone
+        265,  # Wurmple
+        266,  # Silcoon
+        267,  # Cascoon
+        268,  # Beautifly
+        269,  # Dustox
+        270,  # Lotad
+        271,  # Lombre
+        273,  # Seedot
+        274,  # Nuzleaf
+        276,  # Taillow
+        277,  # Swellow
+        278,  # Wingull
+        279,  # Pelipper
+        280,  # Ralts
+        281,  # Ralts
+        282,  # Gardevoir
+        285,  # Shroomish
+        286,  # Breloom
+        287,  # Slakoth
+        288,  # Vigoroth
+        289,  # Slaking
+        290,  # Nincada
+        291,  # Ninjask
+        292,  # Shedinja
+        293,  # Whismur
+        294,  # Loudred
+        295,  # Exploud
+        300,  # Skitty
+        63,  # Abra
+        64,  # Kadabra
+        183,  # Marill
+        184,  # Azumarill
     ],
-    # --- Rival 2: Route 110 ---
-    # Unlocks early Dewford items & Granite Cave 1F before you face the rival roadblock.
+    # Rival 2: Route 110
     "rival2": [
-        74,
-        75,  # Geodude, Graveler
-        296,
-        297,  # Makuhita, Hariyama
-        41,
-        42,
-        169,  # Zubat, Golbat, Crobat
+        74,  # Geodude
+        75,  # Graveler
+        296,  # Makuhita
+        297,  # Hariyama
+        41,  # Zubat
+        42,  # Golbat
+        169,  # Crobat
         302,  # Sableye
-        304,
-        305,
-        306,  # Aron, Lairon, Aggron
-        129,
-        130,  # Magikarp, Gyarados (Old Rod)
-        72,
-        73,  # Tentacool, Tentacruel (Old Rod)
-        118,
-        119,  # Goldeen, Seaking (Old Rod)
+        304,  # Aron
+        305,  # Lairon
+        306,  # Aggron
+        129,  # Magikarp
+        130,  # Gyarados
+        72,  # Tentacool
+        73,  # Tentacruel
+        118,  # Goldeen
+        119,  # Seaking
     ],
-    # --- Pre-Badge #2: Brawly (Dewford Gym) ---
-    # No brand new wild locations open between the Rival 2 underpass fight and Brawly.
+    # 2: Brawly (Dewford Gym)
     "brawly": [],
-    # --- Pre-Badge #3: Wattson (Mauville Gym) ---
-    # Route 110 wild grass and Route 117 are accessible now that the rival has moved.
+    # 3: Wattson (Mauville Gym)
     "wattson": [
-        311,
-        312,  # Plusle, Minun
-        309,
-        310,  # Electrike, Manectric
-        43,
-        44,
-        45,  # Oddish, Gloom, Vileplume
-        316,
-        317,  # Gulpin, Swalot
-        313,
-        314,  # Volbeat, Illumise
+        311,  # Plusle
+        312,  # Minun
+        309,  # Electrike
+        310,  # Manectric
+        43,  # Oddish
+        44,  # Gloom
+        316,  # Gulpin
+        317,  # Swalot
+        313,  # Volbeat
+        314,  # Illumise
     ],
-    # --- Pre-Badge #4: Flannery (Lavaridge Gym) ---
-    # Route 111, Route 112, Fiery Path, Route 113, Route 114, Jagged Pass, and Meteor Falls.
+    # 4: Flannery (Lavaridge Gym)
     "flannery": [
-        299,  # Nosepass (Requires Rock Smash - Granite Cave B2F)
-        322,
-        323,  # Numel, Camerupt
+        299,  # Nosepass
+        322,  # Numel
+        323,  # Camerupt
         324,  # Torkoal
-        66,
-        67,  # Machop, Machoke
-        88,
-        89,  # Grimer, Muk
-        109,
-        110,  # Koffing, Weezing
-        218,
-        219,  # Slugma, Magcargo
+        66,  # Machop
+        67,  # Machoke
+        88,  # Grimer
+        89,  # Muk
+        109,  # Koffing
+        110,  # Weezing
+        218,  # Slugma
+        219,  # Magcargo
         327,  # Spinda
         227,  # Skarmory
-        333,
-        334,  # Swablu, Altaria
+        333,  # Swablu
+        334,  # Altaria
         336,  # Seviper
-        325,
-        326,  # Spoink, Grumpig
+        325,  # Spoink
+        326,  # Grumpig
         338,  # Solrock
-        360,
-        202,  # Wynaut, Wobbuffet (Egg Gift)
-        182,  # Bellossom (Requires Sun Stone via wild Solrock)
+        360,  # Wynaut
+        202,  # Wobbuffet
     ],
-    # --- Pre-Badge #5: Norman (Petalburg Gym) ---
-    # Go-Goggles open up the Route 111 Desert and Mirage Tower.
+    # 5: Norman (Petalburg Gym)
     "norman": [
-        331,
-        332,  # Cacnea, Cacturne
-        27,
-        28,  # Sandshrew, Sandslash
-        343,
-        344,  # Baltoy, Claydol
-        328,
-        329,
-        330,  # Trapinch, Vibrava, Flygon
-        347,
-        348,  # Anorith, Armaldo (Claw Fossil)
+        38,  # Ninetales
+        40,  # Wigglytuff
+        301,  # Delcatty
+        331,  # Cacnea
+        332,  # Cacturne
+        27,  # Sandshrew
+        28,  # Sandslash
+        343,  # Baltoy
+        344,  # Claydol
+        328,  # Trapinch
+        329,  # Vibrava
+        330,  # Flygon
+        347,  # Anorith
+        348,  # Armaldo (Claw Fossil)
         298,  # Azurill
     ],
-    # --- Rival 3: Route 119 ---
-    # Norman's defeat unlocks Surf! You have full access to coastal paths, Safari Zone, and the Good Rod before the rival blocks you.
+    # Rival 3: Route 119
     "rival3": [
-        100,
-        101,  # Voltorb, Electrode (Surf required)
-        81,
-        82,  # Magnemite, Magneton (Surf required)
-        174,
-        39,
-        40,  # Igglybuff, Jigglypuff, Wigglytuff (Surf required)
-        172,
-        25,
-        26,  # Pichu, Pikachu, Raichu (Safari Zone)
-        84,
-        85,  # Doduo, Dodrio (Safari Zone)
-        177,
-        178,  # Natu, Xatu (Safari Zone)
-        203,  # Girafarig (Safari Zone)
-        214,  # Heracross (Safari Zone)
-        127,  # Pinsir (Safari Zone)
-        111,
-        112,  # Rhyhorn, Rhydon (Safari Zone)
-        231,
-        232,  # Phanpy, Donphan (Safari Zone)
-        54,
-        55,  # Psyduck, Golduck (Safari Zone Surf)
-        318,
-        319,  # Carvanha, Sharpedo (Good Rod)
-        320,
-        321,  # Wailmer, Wailord (Good Rod)
-        339,
-        340,  # Barboach, Whiscash (Good Rod)
-        341,
-        342,  # Corphish, Crawdaunt (Good Rod)
-        349,
-        350,  # Feebas, Milotic (Route 119 fishing)
-        351,  # Castform (Weather Institute Gift right before the match)
-        357,  # Tropius (Route 119 tall grass)
-        353,
-        354,  # Shuppet, Banette (Route 121 tall grass right past the route bridge)
-        355,
-        356,  # Duskull, Dusclops (Route 121 tall grass)
+        100,  # Voltorb
+        101,  # Electrode
+        81,  # Magnemite
+        82,  # Magneton
+        174,  # Igglybuff
+        39,  # Jigglypuff
+        172,  # Pichu
+        25,  # Pikachu
+        26,  # Raichu
+        84,  # Doduo
+        85,  # Dodrio
+        177,  # Natu
+        178,  # Xatu
+        203,  # Girafarig
+        214,  # Heracross
+        127,  # Pinsir
+        111,  # Rhyhorn
+        112,  # Rhydon
+        231,  # Phanpy
+        232,  # Donphan
+        54,  # Psyduck
+        55,  # Golduck
+        318,  # Carvanha
+        319,  # Sharpedo
+        320,  # Wailmer
+        321,  # Wailord
+        339,  # Barboach
+        340,  # Whiscash
+        341,  # Corphish
+        342,  # Crawdaunt
+        349,  # Feebas
+        350,  # Milotic
+        351,  # Castform
+        357,  # Tropius
+        353,  # Shuppet
+        354,  # Banette
+        355,  # Duskull
+        356,  # Dusclops
     ],
-    # --- Pre-Badge #6: Winona (Fortree Gym) ---
-    # Defeating Rival 3 opens the path to Fortree City, Route 120, and the Devon Scope.
+    # 6: Winona (Fortree Gym)
     "winona": [
-        352,  # Kecleon (Devon Scope static encounter)
-        358,  # Chimecho (Mt. Pyre Summit)
-        37,
-        38,  # Vulpix, Ninetales (Mt. Pyre grass)
-        359,  # Absol (Route 120)
+        45,  # Vileplume
+        275,  # Shiftry
+        352,  # Kecleon
+        358,  # Chimecho
+        37,  # Vulpix
+        359,  # Absol
     ],
-    # --- Rival 4: Lilycove City ---
-    # No brand new wild maps open between Fortree Gym and the Lilycove city gates.
+    # Rival 4: Lilycove City
     "rival4": [],
-    # --- Pre-Badge #7: Tate and Liza (Mossdeep Gym) ---
-    # Defeating Rival 4 clears the city. Unlocks Super Rod and ocean navigation to Shoal Cave.
+    # 7: Tate and Liza (Mossdeep Gym)
     "tate and liza": [
-        370,  # Luvdisc (Super Rod)
-        222,  # Corsola (Super Rod)
-        120,
-        121,  # Staryu, Starmie (Super Rod)
-        116,
-        117,  # Horsea, Seadra (Super Rod)
-        363,
-        364,
-        365,  # Spheal, Sealeo, Walrein (Shoal Cave)
-        361,
-        362,  # Snorunt, Glalie (Shoal Cave Low Tide Ice Room)
+        370,  # Luvdisc
+        222,  # Corsola
+        120,  # Staryu
+        116,  # Horsea
+        117,  # Seadra
+        363,  # Spheal
+        364,  # Sealeo
+        365,  # Walrein
+        361,  # Snorunt
+        362,  # Glalie
     ],
-    # --- Rival 5: Route 120 (Final) ---
-    # Landmarked point for the optional end-game variant check.
-    "rival5": [],
-    # --- Pre-Badge #8: Juan (Sootopolis Gym) ---
-    # Access to Dive allows underwater exploration, Sootopolis, and Sky Pillar.
+    # Rival 5: Route 120
+    "rival5": [
+        272,  # Ludicolo
+        121,  # Starmie
+        182,  # Bellossom
+    ],
+    # 8: Juan (Sootopolis Gym)
     "juan": [
         366,  # Clamperl
-        369,  # Relicanth (Dive required)
-        170,
-        171,  # Chinchou, Lanturn (Dive required)
-        377,
-        378,
-        379,  # Regirock, Regice, Registeel (Sealed Chamber puzzle via Dive)
-        384,  # Rayquaza (Sky Pillar awakening event trigger)
+        369,  # Relicanth
+        170,  # Chinchou
+        171,  # Lanturn
+        377,  # Regirock
+        378,  # Regice
+        379,  # Registeel
+        384,  # Rayquaza
     ],
-    # --- Pre-Elite Four & Post-Game ---
-    # HM07 Waterfall unlocks the deep depths of Meteor Falls and access to Victory Road.
+    # Elite Four
     "elite four": [
-        345,
-        346,  # Lileep, Cradily (Root Fossil revival now available)
-        303,  # Mawile (Victory Road encounters)
-        371,
-        372,
-        373,  # Bagon, Shelgon, Salamence (Waterfall room inside Meteor Falls)
+        345,  # Lileep
+        346,  # Cradily
+        303,  # Mawile
+        371,  # Bagon
+        372,  # Shelgon
+        373,  # Salamence
     ],
     "wallace": [
-        380,
-        381,  # Latias, Latios (Post-Game Roaming sequence triggers here)
-        382,
-        383,  # Kyogre, Groudon (Marine/Terra Caves unlocked via Weather Institute)
-        374,
-        375,
-        376,  # Beldum, Metang, Metagross (Steven's house gift unlocked post-champion)
+        380,  # Latias
+        381,  # Latios
+        382,  # Kyogre
+        383,  # Groudon
+        374,  # Beldum
+        375,  # Metang
+        376,  # Metagross
     ],
 }
 

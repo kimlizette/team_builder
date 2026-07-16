@@ -129,7 +129,7 @@ def _get_average_level(encounter_id):
 
 def filter_by_encounter(
     pokemon_df: pd.DataFrame, encounter_id: str, starter_id: int
-) -> pd.DataFrame:
+) -> tuple[pd.DataFrame, int]:
 
     base_df = pokemon_df[pokemon_df["obtainable"]].copy()
     if encounter_id == "custom":
@@ -182,7 +182,7 @@ def filter_by_encounter(
 
     avg_opponent_level = _get_average_level(encounter_id)
     log.info(f"Average opponent level: {avg_opponent_level}")
-    level_cap = avg_opponent_level + 5
+    level_cap = avg_opponent_level + 2
     pruned_ids = []
 
     for _, family in filtered_df.groupby("family_tree"):
@@ -202,7 +202,7 @@ def filter_by_encounter(
     filtered_df = filtered_df[filtered_df["pid"].isin(pruned_ids)].copy()
 
     log.info(f"Available Pokemon pool contains {len(filtered_df)} records")
-    return filtered_df
+    return filtered_df, level_cap
 
 
 def run_team_generation_pipeline(
@@ -248,7 +248,9 @@ def run_team_generation_pipeline(
     if "none" not in available_items:
         available_items.append("none")
 
-    available_pokemon_df = filter_by_encounter(pokemon_df, encounter_id, starter_id)
+    available_pokemon_df, level_cap = filter_by_encounter(
+        pokemon_df, encounter_id, starter_id
+    )
     available_pool_ids = available_pokemon_df["pid"].astype(int).tolist()
     opponent_team_df = get_trainer_team_details(
         encounter_id, trainers_data, pokemon_df, starter_id, custom
@@ -277,7 +279,11 @@ def run_team_generation_pipeline(
                 enemy_team.append((int(p_id), e_item))
 
     log.info("Creating counter team")
-    pokemon_df["bst"] = pokemon_df[constants.STATS_COLS].sum(axis=1)
+
+    pokemon_df = pokemon_df.copy()
+
+    bst_series = pokemon_df[constants.STATS_COLS].sum(axis=1).rename("bst")
+    pokemon_df = pd.concat([pokemon_df, bst_series], axis=1)
 
     optimizer = PokemonGeneticOptimizer(
         model=model,
@@ -297,6 +303,7 @@ def run_team_generation_pipeline(
         recommended_team=best_team,
         enemy_team=enemy_team,
         enemy_leader_name=encounter_id,
+        level_cap=level_cap,
     )
 
     indexed_lookup = pokemon_df.set_index("pid", drop=False)

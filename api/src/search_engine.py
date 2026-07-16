@@ -250,6 +250,9 @@ class PokemonGeneticOptimizer:
             ):
                 self._matchup_cache[key] = (float(score), int(tip_class))
 
+        if starter_id not in valid_pool and starter_id in self.master_df.index:
+            valid_pool.append(starter_id)
+
         # GA evolution loop
         def generate_unique_team():
             team = []
@@ -265,6 +268,12 @@ class PokemonGeneticOptimizer:
 
         def calculate_fitness(team):
             team_fitness = 0.0
+
+            # Reward having the starter, but allow it to be dropped if it's a massive liability
+            team_pids = {p[0] for p in team}
+            if starter_id in team_pids:
+                team_fitness += 100.0
+
             pokemon_usefulness = {p[0]: False for p in team}
             team_has_counter_for_all = True
 
@@ -356,9 +365,13 @@ class PokemonGeneticOptimizer:
 
                     max_offense = max(stats.iloc[1], stats.iloc[3])
 
-                    # If their best offensive stat is weak, penalise them so they don't take up a flex slot
-                    if max_offense < 75:
-                        team_fitness -= 300.0
+                    # Require 75 offense for late game, but only 45 for early game (Level <= 30)
+                    min_offense_needed = 75 if level_cap > 30 else 45
+
+                    if max_offense < min_offense_needed:
+                        # Exempt the starter from being penalized for low base stats
+                        if my_id_int != starter_id:
+                            team_fitness -= 300.0
                     elif max_offense > 100:
                         team_fitness += 20.0
 
@@ -475,40 +488,83 @@ class PokemonGeneticOptimizer:
 
         # Identify the Gym Leader's lead Pokemon
         enemy_lead_id, enemy_lead_item = valid_enemy_team[0]
+        enemy_lead_types = enemy_types_map[int(enemy_lead_id)]
 
         optimized_lead_teams = []
         for team in unique_species_teams.values():
-            # Sort the 6 Pokemon by their 1v1 predicted advantage against the enemy lead
-            sorted_team = sorted(
-                team,
-                key=lambda pkmn: self._matchup_cache.get(
-                    (int(pkmn[0]), str(pkmn[1]), enemy_lead_id, enemy_lead_item),
-                    (0.0, 0),
-                )[0],
-                reverse=True,
-            )
+
+            def sort_key(pkmn):
+                my_id_int = int(pkmn[0])
+                my_item_str = str(pkmn[1])
+
+                # 1. Base Neural Network Score
+                nn_score = self._matchup_cache.get(
+                    (my_id_int, my_item_str, enemy_lead_id, enemy_lead_item), (0.0, 0)
+                )[0]
+
+                # 2. Tie-Breaker: Type Advantage (Checks if this Pokemon has a super-effective type)
+                type_advantage = 1.0
+                for attack_type in my_attack_types_map.get(my_id_int, []):
+                    eff = 1.0
+                    for e_type in enemy_lead_types:
+                        eff *= constants.GEN3_ATTACK_CHART.get(attack_type, {}).get(
+                            e_type, 1.0
+                        )
+                    if eff > type_advantage:
+                        type_advantage = eff
+
+                # If NN score is tied at 0, the type_advantage decimal pushes the super-effective Pokemon to the front!
+                return nn_score + (type_advantage * 0.001)
+
+            sorted_team = sorted(team, key=sort_key, reverse=True)
             optimized_lead_teams.append(sorted_team)
 
         return optimized_lead_teams
 
+    @staticmethod
     def assign_items_based_on_moves(team_pids, master_df):
         """
-        Logic: Look at the best moves of the team and assign items
-        based on type/move synergy.
+        Assigns held items based on a Pokémon's stats and innate typing,
+        since numerical move damage is not yet available.
         """
-        # TODO - fix this
         assigned_items = {}
 
-        for pid in team_pids:
-            moves = master_df.loc[pid, "best_moves"]
+        type_boost_items = {
+            "fighting": "Black Belt",
+            "dark": "Black Glasses",
+            "bug": "Silver Powder",
+            "steel": "Metal Coat",
+            "water": "Mystic Water",
+            "grass": "Miracle Seed",
+            "electric": "Magnet",
+            "rock": "Hard Stone",
+            "fire": "Charcoal",
+        }
 
-            # Rule-based allocation (The 'Expert' approach)
-            if "Thunderbolt" in moves:
-                assigned_items[pid] = "Magnet"
-            elif "Surf" in moves:
-                assigned_items[pid] = "Sea Incense"
-            elif any(m in ["Hi Jump Kick", "Cross Chop"] for m in moves):
-                assigned_items[pid] = "Black Belt"
+        for pid in team_pids:
+            row = master_df.loc[pid]
+
+            if row.get("hp", 0) + row.get("defense", 0) > 200:
+                assigned_items[pid] = (
+                    "Leftovers" if int(pid) % 2 == 0 else "Sitrus Berry"
+                )
+                continue
+
+            if row.get("speed", 0) > 105:
+                assigned_items[pid] = "Lum Berry"
+                continue
+
+            assigned = False
+            for t_col in constants.TYPE_COLS:
+                if row.get(t_col, 0) > 0:
+                    type_name = t_col.replace("type_", "").lower()
+                    if type_name in type_boost_items:
+                        assigned_items[pid] = type_boost_items[type_name]
+                        assigned = True
+                        break
+
+            if not assigned:
+                assigned_items[pid] = "Silk Scarf"
 
         return assigned_items
 
@@ -592,22 +648,43 @@ class PokemonGeneticOptimizer:
         recommended_team: list[tuple[int, str]],
         enemy_team: list[tuple[int, str]],
         enemy_leader_name: str,
+        level_cap=int,
     ) -> list[str]:
 
         leader_title = enemy_leader_name.title()
 
+        # Team Names and types
         team_names = []
-        for my_id, _ in recommended_team:
-            name_lookup = self.master_df.loc[int(my_id), "name"]
+        top_player_types = set()
+        for idx, (my_id, _) in enumerate(recommended_team):
+            my_id_int = int(my_id)
+            name_lookup = self.master_df.loc[my_id_int, "name"]
             team_names.append(str(name_lookup).capitalize())
 
-        team_items = [
-            str(item).title()
-            for _, item in recommended_team
-            if str(item).lower() != "none"
-        ]
-        primary_item = team_items[0] if team_items else "No Held Items"
+            # Only grab types for the top 2 Pokémon to keep the prompt focused
+            if idx < 2:
+                for t_col in constants.TYPE_COLS:
+                    if self.master_df.loc[my_id_int, t_col] > 0:
+                        top_player_types.add(t_col.replace("type_", "").title())
 
+        player_types_str = "/".join(top_player_types)
+
+        # Enemy Gym Type
+        all_enemy_types = []
+        for enemy_id, _ in enemy_team:
+            types = [
+                t_col.replace("type_", "").lower()
+                for t_col in constants.TYPE_COLS
+                if self.master_df.loc[int(enemy_id), t_col] > 0
+            ]
+            all_enemy_types.extend(types)
+
+        type_counts = Counter(all_enemy_types)
+        dominant_type = (
+            type_counts.most_common(1)[0][0].title() if type_counts else "Mixed"
+        )
+
+        # Predict Lead Win Percentage
         lead_key = (
             int(recommended_team[0][0]),
             str(recommended_team[0][1]),
@@ -615,40 +692,41 @@ class PokemonGeneticOptimizer:
             str(enemy_team[0][1]),
         )
         predicted_win_percentage = round(
-            self._matchup_cache.get(lead_key, (0.5, 0))[0] * 100, 1
+            self._matchup_cache.get(lead_key, (0.0, 0))[0] * 100, 1
         )
 
-        system_instructions = """You are a strictly analytical Pokemon combat engine. 
-            Translate the live metrics into exactly two short bullet points.
-            Never invent typings. Never invent moves. Stick ONLY to the data provided.
+        # Prompt
+        system_instructions = """You are a Natural Language Generation (NLG) module for a Pokemon AI pipeline.
+        Your only job is to translate the provided simulation metrics into exactly THREE concise battle tips.
+        Do NOT invent typings, moves, or lore. Use ONLY the data provided.
 
-            EXAMPLE INPUT:
-            - Enemy Gym Leader: Roxanne
-            - Top Recommended Team Core: Shroomish, Marill, Treecko
-            - Simulated Lead Win Advantage: 82.5%
+        STRICT FORMATTING RULES:
+        - Output exactly three bullet points.
+        - DO NOT include introductory text (e.g., "Here are your tips:"). Start immediately with the first bullet.
+        - Bullet 1: Recommend deploying the lead Pokemon to counter the Gym's theme using their specific typings.
+        - Bullet 2: State the Neural Network's lead advantage percentage and what it means for early-game momentum.
+        - Bullet 3: Explicitly state the target Level Cap and recommend pacing the team to match it.
 
-            EXAMPLE OUTPUT:
-            * Deploy Shroomish and Treecko to exploit Roxanne's Rock-type vulnerability with super-effective Grass-type damage.
-            * The neural network calculates an 82.5% lead advantage, ensuring strong early-game momentum.
-
-            YOUR TURN:"""
+        YOUR TURN:"""
 
         data_context = f"""
         [LIVE SIMULATION METRICS]:
         - Enemy Gym Leader: {leader_title}
-        - Top Recommended Team Core: {", ".join(team_names[:3])}
-        - AI Selected Key Asset: {primary_item}
+        - Enemy Gym Theme: {dominant_type}-type
+        - Top Player Pokemon: {team_names[0]} and {team_names[1]}
+        - Player Innate Typings: {player_types_str}
         - Simulated Lead Win Advantage: {predicted_win_percentage}%
+        - Target Level Cap: {level_cap}
         """
 
         try:
             response = ollama.chat(
-                model="llama3",  # TODO find a faster one
+                model="llama3",
                 messages=[
                     {"role": "system", "content": system_instructions},
                     {"role": "user", "content": data_context},
                 ],
-                options={"temperature": 0.3},
+                options={"temperature": 0.2},
             )
 
             raw_text = response["message"]["content"]
@@ -658,11 +736,12 @@ class PokemonGeneticOptimizer:
                 if line.strip()
             ]
 
-            return ai_tips[:2]
+            return ai_tips[:3]
 
         except Exception as e:
             log.error(f"Local AI inference failed: {e}")
             return [
-                f"Pacing Alert: Match target levels dynamically against {leader_title}'s standard roster limits.",
-                f"Optimization Core: The network prioritised {primary_item} to support your {team_names[0]} lead layout.",
+                f"Deploy {team_names[0]} to counter {leader_title}'s {dominant_type} types.",
+                f"The network predicts a {predicted_win_percentage}% lead advantage.",
+                f"Ensure your team is trained to at least Level {level_cap}.",
             ]
