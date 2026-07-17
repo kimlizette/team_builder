@@ -1161,6 +1161,8 @@ CATCHABLE_MILESTONES = {
         372,  # Shelgon
         373,  # Salamence
     ],
+    "wallace": [
+    ],
 }
 
 
