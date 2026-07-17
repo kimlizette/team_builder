@@ -108,7 +108,7 @@ EMERALD_IDS: list[int] = [
 ]
 
 # Source: https://pokemondb.net/emerald
-UNOBTAINABLE_IDS: list[int] = [283, 284, 307, 308, 315, 335, 337]
+UNOBTAINABLE_IDS: list[int] = [283, 284, 307, 308, 315, 335, 337, 381]
 
 # Source: https://www.serebii.net/emerald/gym.shtml
 BOSS_ITEMS: dict[int, str] = {
