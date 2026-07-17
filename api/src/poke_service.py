@@ -251,13 +251,39 @@ def run_team_generation_pipeline(
     available_pokemon_df, level_cap = filter_by_encounter(
         pokemon_df, encounter_id, starter_id
     )
-    available_pool_ids = available_pokemon_df["pid"].astype(int).tolist()
+
     opponent_team_df = get_trainer_team_details(
         encounter_id, trainers_data, pokemon_df, starter_id, custom
     )
 
     log.info(f"Battling '{encounter_id}' with: {opponent_team_df['name'].tolist()}")
 
+    # First battle
+    if encounter_id.lower() == "rival1":
+        # Look up the starter data
+        starter_data = pokemon_df.loc[starter_id]
+        starter_name = starter_data["name"].capitalize()
+        starter_type = str(starter_data["type1"]).capitalize()
+
+        return {
+            "teams": [
+                {
+                    "name": "Your Starter",
+                    "team": [
+                        {
+                            "name": starter_name,
+                            "type": [starter_type],
+                            "pokedexId": str(starter_id),
+                        }
+                    ],
+                }
+            ],
+            "items": ["Potion"],
+            "berries": ["You don't have any berries just yet"],
+            "tips": ["It's your first battle, you got this!"],
+        }
+
+    available_pool_ids = available_pokemon_df["pid"].astype(int).tolist()
     helper.df_to_csv(available_pokemon_df, "pool")
 
     enemy_team = []
@@ -329,8 +355,7 @@ def run_team_generation_pipeline(
                 meta = meta.iloc[0]
 
             types_list = []
-            if pd.notna(meta.get("type1")):
-                types_list.append(str(meta["type1"]).capitalize())
+            types_list.append(str(meta["type1"]).capitalize())
             if pd.notna(meta.get("type2")):
                 types_list.append(str(meta["type2"]).capitalize())
 
