@@ -153,7 +153,7 @@ def filter_by_encounter(
     avg_opponent_level = _get_average_level(encounter_id)
     log.info(f"Average opponent level: {avg_opponent_level}")
 
-    level_cap = avg_opponent_level + 2
+    level_cap = (avg_opponent_level + 2) if avg_opponent_level is not None else None
     # Consider only starter and its evolutions
     if starter_id in constants.STARTERS:
         all_starter_groups = constants.STARTERS.keys()
@@ -187,7 +187,7 @@ def filter_by_encounter(
     pruned_ids = []
 
     for _, family in filtered_df.groupby("family_tree"):
-        viable = family[family["evolution_level"] <= level_cap]
+        viable = family if level_cap is None else family[family["evolution_level"] <= level_cap]
 
         if viable.empty:
             continue
