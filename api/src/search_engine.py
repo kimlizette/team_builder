@@ -69,28 +69,7 @@ class PokemonGeneticOptimizer:
         generations: int = 40,
         pop_size: int = 50,
     ) -> list[list[tuple[int, str]]]:
-
-        # Extract IDs
-        valid_pool = []
-        candidates = self.master_df.loc[
-            self.master_df.index.intersection(available_pool)
-        ]
-
-        # Group by family tree to find the "Best Available Form"
-        for tree_id, family in candidates.groupby("family_tree"):
-            # Filter members that don't violate the level cap
-            viable = family[family["evolution_level"] <= level_cap]
-
-            if viable.empty:
-                continue
-
-            # Strategy: Prefer Fully Evolved -> Otherwise pick highest stage <= cap
-            fully_evolved = viable[viable["fully_evolved"] == 1]
-            if not fully_evolved.empty:
-                valid_pool.append(int(fully_evolved.index[0]))
-            else:
-                best_stage = viable.loc[viable["evolution_level"].idxmax()]
-                valid_pool.append(int(best_stage.name))
+        valid_pool = [pid for pid in available_pool if pid in self.master_df.index]
 
         valid_enemy_team = [
             (enemy_id, enemy_item)
@@ -250,18 +229,35 @@ class PokemonGeneticOptimizer:
             ):
                 self._matchup_cache[key] = (float(score), int(tip_class))
 
-        if starter_id not in valid_pool and starter_id in self.master_df.index:
-            valid_pool.append(starter_id)
+        starter_family = constants.STARTERS.get(starter_id, [])
+        found_starter_pids = [pid for pid in starter_family if pid in valid_pool]
+
+        if found_starter_pids:
+            actual_starter_id = max(found_starter_pids)
+            if actual_starter_id != starter_id:
+                log.info(f"Remapping starter_id {starter_id} -> {actual_starter_id}")
+                starter_id = actual_starter_id
+        else:
+            log.warning("Starter family not in pool. Attempting injection...")
+            viable_starter_stages = [
+                pid for pid in starter_family if pid in self.master_df.index
+            ]
+
+            viable_starter_stages = [
+                pid
+                for pid in viable_starter_stages
+                if self.master_df.loc[pid].get("evolution_level", 0) <= level_cap
+            ]
+            best_starter_pid = max(viable_starter_stages)
+            valid_pool.append(int(best_starter_pid))
 
         # GA evolution loop
         def generate_unique_team():
             team = []
-            chosen_pids = set()
-            while len(team) < 6:
-                pid = int(np.random.choice(valid_pool))
-                if pid not in chosen_pids:
-                    team.append((pid, str(np.random.choice(available_items))))
-                    chosen_pids.add(pid)
+            pids = np.random.choice(valid_pool, 6, replace=(len(valid_pool) < 6))
+            for pid in pids:
+                item = str(np.random.choice(available_items))
+                team.append((int(pid), item))
             return team
 
         population = [generate_unique_team() for _ in range(pop_size)]
@@ -284,7 +280,8 @@ class PokemonGeneticOptimizer:
                 team_fitness -= 500.0
 
             team_unique_ids = {p[0] for p in team}
-            if len(team_unique_ids) < 6:
+            required_size = min(6, len(valid_pool))
+            if len(team_unique_ids) < required_size:
                 return -99999.0  # Instantly disqualify duplicate structures
 
             # Job quota

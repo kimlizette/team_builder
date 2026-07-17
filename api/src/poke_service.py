@@ -150,6 +150,10 @@ def filter_by_encounter(
             allowed_ids = constants.CATCHABLE_MILESTONES[encounter_key]
             filtered_df = base_df[base_df["pid"].isin(allowed_ids)].copy()
 
+    avg_opponent_level = _get_average_level(encounter_id)
+    log.info(f"Average opponent level: {avg_opponent_level}")
+
+    level_cap = avg_opponent_level + 2
     # Consider only starter and its evolutions
     if starter_id in constants.STARTERS:
         all_starter_groups = constants.STARTERS.keys()
@@ -180,9 +184,6 @@ def filter_by_encounter(
     else:
         filtered_df["bst"] = 0
 
-    avg_opponent_level = _get_average_level(encounter_id)
-    log.info(f"Average opponent level: {avg_opponent_level}")
-    level_cap = avg_opponent_level + 2
     pruned_ids = []
 
     for _, family in filtered_df.groupby("family_tree"):
@@ -307,7 +308,6 @@ def run_team_generation_pipeline(
     log.info("Creating counter team")
 
     pokemon_df = pokemon_df.copy()
-
     bst_series = pokemon_df[constants.STATS_COLS].sum(axis=1).rename("bst")
     pokemon_df = pd.concat([pokemon_df, bst_series], axis=1)
 
