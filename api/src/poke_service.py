@@ -138,7 +138,7 @@ def filter_by_encounter(
 
     else:
         encounter_key = encounter_id.strip().lower()
-        if encounter_key in ["sidney", "phoebe", "glacia", "drake"]:
+        if encounter_key in ["sidney", "phoebe", "glacia", "drake", "wallace"]:
             encounter_key = "elite four"
 
         if encounter_key not in constants.CATCHABLE_MILESTONES:

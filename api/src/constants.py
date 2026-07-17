@@ -1161,15 +1161,6 @@ CATCHABLE_MILESTONES = {
         372,  # Shelgon
         373,  # Salamence
     ],
-    "wallace": [
-        380,  # Latias
-        381,  # Latios
-        382,  # Kyogre
-        383,  # Groudon
-        374,  # Beldum
-        375,  # Metang
-        376,  # Metagross
-    ],
 }
 
 
