@@ -23,7 +23,6 @@ def run_offline() -> None:
     scraper = PokemonDataScraper()
     trainers_raw = scraper.scrape_trainers()
     items_raw, berries_raw = scraper.scrape_items_and_berries()
-    abilities_raw = scraper.scrape_abilities()
     moves_raw = scraper.scrape_moves()
 
     # Step 2: Data Cleaning & Preprocessing
@@ -32,15 +31,13 @@ def run_offline() -> None:
     trainers_data = cleaner.clean_trainers_and_held_items(trainers_raw)
     items_df = cleaner.clean_asset(items_raw)
     berries_df = cleaner.clean_asset(berries_raw)
-    abilities_df = cleaner.clean_abilities(abilities_raw)
     moves_df = cleaner.clean_moves(moves_raw)
-    pokemon_df = cleaner.clean_pokemon(abilities_df, moves_df)
+    pokemon_df = cleaner.clean_pokemon(moves_df)
 
     cleaner.save_cleaned_datasets(
         pokemon_df,
         items_df,
         berries_df,
-        abilities_df,
         moves_df,
         trainers_data,
     )
@@ -52,17 +49,16 @@ def run_offline() -> None:
     eda.plot_stat_correlations(pokemon_df)
     eda.generate_description_wordcloud(items_df, "Items")
     eda.generate_description_wordcloud(berries_df, "Berries")
-    eda.generate_description_wordcloud(abilities_df, "Abilities")
     eda.generate_description_wordcloud(moves_df, "Moves", "effect")
 
     # Step 4: Feature Engineering
     log.info("Feature engineering")
-    engineer = PokemonFeatureEngineer(abilities_df, moves_df, items_df, berries_df)
-    ability_vect, move_vect, item_vect, berry_vect = engineer.build_text_features()
+    engineer = PokemonFeatureEngineer(moves_df, items_df, berries_df)
+    move_vect, item_vect, berry_vect = engineer.build_text_features()
     types_encoded = engineer.encode_pokemon_types(pokemon_df)
 
     engineer.save_engineered_datasets(
-        ability_vect, move_vect, item_vect, berry_vect, types_encoded, pokemon_df
+        move_vect, item_vect, berry_vect, types_encoded, pokemon_df
     )
 
     # Step 5: Run Synthetic Generation

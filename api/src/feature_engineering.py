@@ -9,8 +9,7 @@ from src import constants, helper
 
 
 class PokemonFeatureEngineer:
-    def __init__(self, abilities_df, moves_df, items_df, berries_df):
-        self.abilities_df = abilities_df
+    def __init__(self, moves_df, items_df, berries_df):
         self.moves_df = moves_df
         self.items_df = items_df
         self.berries_df = berries_df
@@ -28,32 +27,64 @@ class PokemonFeatureEngineer:
 
     def build_text_features(
         self,
-    ) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame, pd.DataFrame]:
-        ability_vect = TfidfVectorizer(stop_words="english", max_features=50)
-        move_vect = TfidfVectorizer(stop_words="english", max_features=50)
-        item_vect = TfidfVectorizer(stop_words="english", max_features=40)
+    ) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
+        # 1. Combine ALL text into one unified corpus to share a single vocabulary
+        all_text = pd.concat(
+            [
+                self.moves_df["effect"],
+                self.items_df["description"],
+                self.berries_df["description"],
+            ]
+        ).dropna()
 
-        ability_features = self._vectorize_df(
-            self.abilities_df, "ability", ability_vect
-        )
+        # Combine standard English stop words with Pokémon mechanical noise
+        from sklearn.feature_extraction.text import ENGLISH_STOP_WORDS
 
-        move_matrix = move_vect.fit_transform(self.moves_df["effect"]).toarray()
-        moves_features = pd.DataFrame(
-            move_matrix,
-            columns=[f"move_{w}" for w in move_vect.get_feature_names_out()],
-            index=self.moves_df["name"],
-        )
+        pokemon_noise = {
+            "user",
+            "users",
+            "opponent",
+            "opponents",
+            "power",
+            "ratio",
+            "hit",
+            "turn",
+            "turns",
+            "damage",
+            "moves",
+            "type",
+            "causes",
+            "same",
+            "high",
+            "higher",
+            "depends",
+        }
+        custom_stop_words = list(ENGLISH_STOP_WORDS.union(pokemon_noise))
 
-        item_features = self._vectorize_df(self.items_df, "item", item_vect)
+        # 2. Train a SINGLE vectorizer on the entire Pokémon universe of text
+        master_vect = TfidfVectorizer(stop_words=custom_stop_words, max_features=None)
+        master_vect.fit(all_text)
 
-        berry_matrix = item_vect.transform(self.berries_df["description"]).toarray()
-        berry_features = pd.DataFrame(
-            berry_matrix,
-            columns=[f"item_{w}" for w in item_vect.get_feature_names_out()],
-            index=self.berries_df["name"],
-        )
+        # Get the unified vocabulary words
+        feature_names = master_vect.get_feature_names_out()
 
-        return ability_features, moves_features, item_features, berry_features
+        # 3. Helper function to safely vectorize and keep the index
+        def _vectorize_with_master(
+            df: pd.DataFrame, text_col: str, index_col: str
+        ) -> pd.DataFrame:
+            matrix = master_vect.transform(df[text_col].fillna("")).toarray()
+            return pd.DataFrame(
+                matrix,
+                columns=feature_names,  # Notice no prefixes! Just the raw words.
+                index=df[index_col],
+            )
+
+        # 4. Generate the perfectly aligned DataFrames
+        moves_features = _vectorize_with_master(self.moves_df, "effect", "name")
+        item_features = _vectorize_with_master(self.items_df, "description", "name")
+        berry_features = _vectorize_with_master(self.berries_df, "description", "name")
+
+        return moves_features, item_features, berry_features
 
     def encode_pokemon_types(self, pokemon_df: pd.DataFrame) -> pd.DataFrame:
         categories = [list(constants.TYPE_COLS)]
@@ -83,26 +114,23 @@ class PokemonFeatureEngineer:
 
     def save_engineered_datasets(
         self,
-        abilities: pd.DataFrame,
         moves: pd.DataFrame,
         items: pd.DataFrame,
         berries: pd.DataFrame,
         types: pd.DataFrame,
         pokemon_df: pd.DataFrame,
     ):
-        helper.df_to_csv(abilities, "abilities_vect")
         helper.df_to_csv(moves, "moves_vect")
         helper.df_to_csv(items, "items_vect")
         helper.df_to_csv(berries, "berries_vect")
         helper.df_to_csv(types, "types_encoded")
 
-        self._save_master_csv(pokemon_df, types, abilities, moves)
+        self._save_master_csv(pokemon_df, types, moves)
 
     def _save_master_csv(
         self,
         pokemon_df: pd.DataFrame,
         types_df: pd.DataFrame,
-        abilities_df: pd.DataFrame,
         moves_df: pd.DataFrame,
     ):
         identifier_columns = ["pid", "name"]
@@ -110,21 +138,6 @@ class PokemonFeatureEngineer:
         stats_only = pokemon_df[identifier_columns + constants.STATS_COLS]
         stats = stats_only.reset_index(drop=True)
         types = types_df.reset_index(drop=True)
-
-        pokemon_df["primary_ability"] = pokemon_df["abilities"].apply(
-            lambda x: (
-                eval(x)[0].strip().lower()
-                if isinstance(x, str) and x.startswith("[")
-                else str(x).strip().lower()
-            )
-        )
-
-        abilities_lookup = abilities_df.copy()
-        abilities_lookup.index = (
-            abilities_lookup.index.astype(str).str.strip().str.lower()
-        )
-        abilities = abilities_lookup.reindex(pokemon_df["primary_ability"]).fillna(0.0)
-        abilities = abilities.reset_index(drop=True)
 
         moves_lookup = moves_df.copy()
         if "name" in moves_lookup.columns:
@@ -162,7 +175,6 @@ class PokemonFeatureEngineer:
                 stats,
                 types,
                 interactions,
-                abilities,
                 moves,
             ],
             axis=1,

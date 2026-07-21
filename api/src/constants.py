@@ -8,7 +8,6 @@ BASE_COLS: list[str] = [
 STATS_COLS: list[str] = ["hp", "attack", "defense", "sp_attack", "sp_defense", "speed"]
 
 SUFFIX_COLS: list[str] = [
-    "abilities",
     "moves",
     "obtainable",
     "fully_evolved",
@@ -1161,8 +1160,7 @@ CATCHABLE_MILESTONES = {
         372,  # Shelgon
         373,  # Salamence
     ],
-    "wallace": [
-    ],
+    "wallace": [],
 }
 
 

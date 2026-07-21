@@ -72,7 +72,8 @@ class PokemonMatchupGenerator:
             combined_assets.index.astype(str).str.strip().str.lower()
         )
 
-        asset_values = combined_assets.values.astype(float)
+        numeric_assets = combined_assets.select_dtypes(include=["number"])
+        asset_values = numeric_assets.values.astype(float)
         master_df.columns = master_df.columns.astype(str)
 
         defense_cols = [col for col in master_df.columns if col.startswith("defense_")]
@@ -124,15 +125,17 @@ class PokemonMatchupGenerator:
             p1_bio = all_bios[idx1]
             p2_bio = all_bios[idx2]
 
+            asset_feature_length = asset_values.shape[1]
+
             p1_asset = (
                 asset_values[np.random.randint(0, len(asset_values))]
                 if np.random.rand() < 0.7
-                else np.zeros(40)
+                else np.zeros(asset_feature_length)
             )
             p2_asset = (
                 asset_values[np.random.randint(0, len(asset_values))]
                 if np.random.rand() < 0.7
-                else np.zeros(40)
+                else np.zeros(asset_feature_length)
             )
 
             num_types = len(constants.TYPE_COLS)

@@ -11,7 +11,6 @@ class PokemonDataScraper:
     def __init__(self):
         self.opponents_url: str = "https://pokemondb.net/emerald/gymleaders-elitefour"
         self.items_berries_url: str = "https://bulbapedia.bulbagarden.net/wiki/List_of_items_by_pocket_in_Pok%C3%A9mon_Ruby,_Sapphire,_and_Emerald"
-        self.abilities_url: str = "https://pokemondb.net/ability#gen=3"
         self.moves_url = "https://pokemondb.net/move/generation/3"
 
     def scrape_trainers(self) -> list:
@@ -63,32 +62,6 @@ class PokemonDataScraper:
             )
             raise
 
-    def scrape_abilities(self) -> list:
-        try:
-            response = requests.get(self.abilities_url)
-            response.raise_for_status()
-
-            soup = BeautifulSoup(response.text, "html.parser")
-            tables: list = soup.find_all("table")
-
-            if not tables:
-                raise ValueError("Could not find any data tables.")
-            return tables[0]
-
-        except requests.exceptions.RequestException as net_err:
-            log.error(f"Network issue while connecting to PokemonDB: {net_err}")
-            raise
-
-        except ValueError as struct_err:
-            log.error(f"PokemonDB page structure mismatch: {struct_err}")
-            raise
-
-        except Exception as err:
-            log.error(
-                f"An unexpected exception occurred while parsing abilities: {err}"
-            )
-            raise
-
     def scrape_moves(self) -> list:
         try:
             response = requests.get(self.moves_url)
@@ -114,7 +87,5 @@ class PokemonDataScraper:
             raise
 
         except Exception as err:
-            log.error(
-                f"An unexpected exception occurred while parsing abilities: {err}"
-            )
+            log.error(f"An unexpected exception occurred while parsing moves: {err}")
             raise

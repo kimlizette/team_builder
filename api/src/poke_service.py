@@ -7,6 +7,7 @@ import pandas as pd
 from tensorflow.keras.models import load_model
 
 from src import constants, helper
+from src.asset_recommender import AssetRecommender
 from src.search_engine import PokemonGeneticOptimizer
 
 logging.basicConfig(level=logging.INFO)
@@ -217,6 +218,7 @@ def run_team_generation_pipeline(
     pokemon_clean_track = pokemon_df.reset_index(drop=True)
     types_clean_track = types_df.reset_index(drop=True)
     pokemon_df = pd.concat([pokemon_clean_track, types_clean_track], axis=1)
+    pokemon_df = pokemon_df.loc[:, ~pokemon_df.columns.duplicated()]
 
     feature_cols = [
         col
@@ -229,20 +231,30 @@ def run_team_generation_pipeline(
     pokemon_df["pid"] = pokemon_df["pid"].astype(int)
     pokemon_df = pokemon_df.set_index("pid", drop=False)
 
+    moves_tfidf = helper.csv_to_df("moves_vect")
     items_tfidf = helper.csv_to_df("items_vect")
     berries_tfidf = helper.csv_to_df("berries_vect")
 
+    moves_tfidf = moves_tfidf.select_dtypes(include=["number"])
+    items_tfidf = items_tfidf.select_dtypes(include=["number"])
+    berries_tfidf = berries_tfidf.select_dtypes(include=["number"])
+
+    moves_raw = helper.csv_to_df("moves_clean")  # ADDED THIS
     items_raw = helper.csv_to_df("items_clean")
     berries_raw = helper.csv_to_df("berries_clean")
 
+    move_names = moves_raw["name"].astype(str).str.strip().str.lower().tolist()
     item_names = items_raw["name"].astype(str).str.strip().str.lower().tolist()
     berry_names = berries_raw["name"].astype(str).str.strip().str.lower().tolist()
 
-    combined_names = item_names + berry_names
+    # 5. CRITICAL FIX: Set the indexes so string lookups work!
+    moves_tfidf.index = move_names
+    items_tfidf.index = item_names
+    berries_tfidf.index = berry_names
 
-    combined_assets_df = pd.concat([items_tfidf, berries_tfidf], axis=0).reset_index(
-        drop=True
-    )
+    # (The rest of your code continues normally...)
+    combined_names = item_names + berry_names
+    combined_assets_df = pd.concat([items_tfidf, berries_tfidf], axis=0)
     combined_assets_df.index = combined_names
 
     available_items = combined_assets_df.index.unique().tolist()
@@ -259,9 +271,8 @@ def run_team_generation_pipeline(
 
     log.info(f"Battling '{encounter_id}' with: {opponent_team_df['name'].tolist()}")
 
-    # First battle
+    # First battle logic remains unchanged
     if encounter_id.lower() == "rival1":
-        # Look up the starter data
         starter_data = pokemon_df.loc[starter_id]
         starter_name = starter_data["name"].capitalize()
         starter_type = str(starter_data["type1"]).capitalize()
@@ -332,18 +343,39 @@ def run_team_generation_pipeline(
         level_cap=level_cap,
     )
 
-    indexed_lookup = pokemon_df.set_index("pid", drop=False)
-
-    rec_items, rec_berries = optimizer.get_global_asset_recommendations(
-        available_pool_ids
+    recommender = AssetRecommender(
+        moves_vect=moves_tfidf, items_vect=items_tfidf, berries_vect=berries_tfidf
     )
+
+    rec_items = []
+    rec_berries = []
+
+    if best_team and enemy_team:
+        my_team_pids = [int(p[0]) for p in best_team]
+
+        ace_pid, ace_item = enemy_team[-1]
+
+        raw_recs = recommender.recommend_assets(
+            opponent_pid=ace_pid,
+            pokemon_df=pokemon_df,
+            my_team_pids=my_team_pids,
+            opponent_held_item=ace_item,
+            top_n=8,
+        )
+
+        for rec in raw_recs:
+            if rec in item_names:
+                rec_items.append(rec.title())
+            elif rec in berry_names:
+                rec_berries.append(rec.title())
+
+    if not rec_items:
+        rec_items = ["Hyper Potion", "Revive"]
+    if not rec_berries:
+        rec_berries = ["Sitrus Berry", "Lum Berry"]
 
     payload_teams = []
-    indexed_lookup = (
-        pokemon_df.set_index("pid", drop=False)
-        if "pid" in pokemon_df.columns
-        else pokemon_df
-    )
+    indexed_lookup = pokemon_df.set_index("pid", drop=False)
     tier_labels = ["Most Optimal", "2nd Best Option", "3rd Best Option"]
 
     for idx, team_ids in enumerate(top_teams):
@@ -381,6 +413,7 @@ def run_team_generation_pipeline(
         "berries": rec_berries,
         "tips": ai_battle_tips,
     }
+
     print(result)
     return result
 

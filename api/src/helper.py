@@ -12,7 +12,7 @@ def csv_to_df(csv_name: str) -> pd.DataFrame:
 
 
 def df_to_csv(df_data: pd.DataFrame, csv_name: str):
-    df_data.to_csv(storage_dir / f"{csv_name}.csv", index=False)
+    df_data.to_csv(storage_dir / f"{csv_name}.csv", index=True)
 
 
 def dict_to_json(dict_data: list, json_name: str):
