@@ -188,7 +188,11 @@ def filter_by_encounter(
     pruned_ids = []
 
     for _, family in filtered_df.groupby("family_tree"):
-        viable = family if level_cap is None else family[family["evolution_level"] <= level_cap]
+        viable = (
+            family
+            if level_cap is None
+            else family[family["evolution_level"] <= level_cap]
+        )
 
         if viable.empty:
             continue

@@ -1,11 +1,11 @@
 # python -m offline.offline_pipeline
 import logging
 
+from offline.data_cleaning import PokemonDataCleaner
+from offline.data_collection import PokemonDataScraper
+from offline.exploratory_analysis import PokemonExploratoryAnalyzer
 from offline.synthetic_data import PokemonMatchupGenerator
 from offline.train_nn import PokemonNNTrainer
-from src.data_cleaning import PokemonDataCleaner
-from src.data_collection import PokemonDataScraper
-from src.exploratory_analysis import PokemonExploratoryAnalyzer
 from src.feature_engineering import PokemonFeatureEngineer
 
 logging.basicConfig(level=logging.INFO)
