@@ -27,3 +27,30 @@ def json_to_dict(json_name: str):
 
 def save_np(out_name: str, np_array: list):
     np.save(storage_dir / f"{out_name}.npy", np.array(np_array))
+
+
+def normalise_text(column: str, df: pd.DataFrame) -> pd.Series:
+    """
+    Static function to normalise text in a DataFrame column.
+    Lowercases, removes punctuation, replaces special characters, and trims whitespace.
+
+    Args:
+        column (str): column name to normalise
+        df (pd.DataFrame): DataFrame containing the column to normalise
+
+    Returns:
+        pd.Series: Normalised column
+    """
+    return (
+        df[column]
+        .astype(str)
+        .str.lower()
+        .str.replace(".", "", regex=False)
+        .str.replace(",", "", regex=False)
+        .str.replace("-", " ", regex=False)
+        .str.replace("'", "", regex=False)
+        .str.replace("é", "e", regex=False)
+        .str.replace("&", "and", regex=False)
+        .str.replace(r"\s+", " ", regex=True)
+        .str.strip()
+    )

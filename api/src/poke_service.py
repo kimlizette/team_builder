@@ -131,7 +131,19 @@ def _get_average_level(encounter_id):
 def filter_by_encounter(
     pokemon_df: pd.DataFrame, encounter_id: str, starter_id: int
 ) -> tuple[pd.DataFrame, int]:
+    """
+    Filters the Pokemon based on a game milestone and selected starter.
 
+    Args:
+        pokemon_df (pd.DataFrame): Pokemon data
+        starter_id (int): The Pokedex ID of the chosen starter
+            Unselected starter families will be removed from the pool
+        encounter_id (str | None): The milestone key (gym battle) to filter catchable Pokémon
+            If None, defaults to the full pool
+
+    Returns:
+        pd.DataFrame: filtered pokemon_df of available Pokemon
+    """
     base_df = pokemon_df[pokemon_df["obtainable"]].copy()
     if encounter_id == "custom":
         log.info("Custom encounter provided. Defaulting to full pool milestone context")

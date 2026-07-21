@@ -10,38 +10,10 @@ logging.basicConfig(level=logging.INFO)
 log: logging.Logger = logging.getLogger(__name__)
 
 
-class PokemonDataCleaner:
-    def __init__(self, pokemon_file: str):
-        self.pokemon_file = pokemon_file
+class TrainerCleaner:
+    """Handles the cleaning and parsing of trainer HTML data."""
 
-    @staticmethod
-    def normalise_text(column: str, df: pd.DataFrame) -> pd.Series:
-        """
-        Static function to normalise text in a DataFrame column.
-        Lowercases, removes punctuation, replaces special characters, and trims whitespace.
-
-        Args:
-            column (str): column name to normalise
-            df (pd.DataFrame): DataFrame containing the column to normalise
-
-        Returns:
-            pd.Series: Normalised column
-        """
-        return (
-            df[column]
-            .astype(str)
-            .str.lower()
-            .str.replace(".", "", regex=False)
-            .str.replace(",", "", regex=False)
-            .str.replace("-", " ", regex=False)
-            .str.replace("'", "", regex=False)
-            .str.replace("é", "e", regex=False)
-            .str.replace("&", "and", regex=False)
-            .str.replace(r"\s+", " ", regex=True)
-            .str.strip()
-        )
-
-    def clean_trainers_and_held_items(self, raw_trainers: list) -> list:
+    def clean(self, raw_trainers: list) -> list:
         """
         Cleans and formats the raw trainer data, ensuring that held items are correctly assigned based on Pokémon IDs.
 
@@ -51,7 +23,7 @@ class PokemonDataCleaner:
         Returns:
             list: list of cleaned trainer data with held items assigned
         """
-        trainers_data: list = self._parse_trainer_data(raw_trainers)
+        trainers_data: list = self._parse_trainers(raw_trainers)
 
         skipped_first_dusclops: bool = False
         for trainer in trainers_data:
@@ -74,7 +46,7 @@ class PokemonDataCleaner:
 
         return self._add_rivals(trainers_data)
 
-    def _parse_trainer_data(self, raw_trainers: list) -> list:
+    def _parse_trainers(self, raw_trainers: list) -> list:
         """
         Parses the raw trainer data to extract trainer names and their Pokémon teams.
 
@@ -126,7 +98,11 @@ class PokemonDataCleaner:
         trainers_data.extend(constants.RIVALS)
         return trainers_data
 
-    def clean_asset(self, raw_assets: list) -> pd.DataFrame:
+
+class AssetCleaner:
+    """Handles parsing and NLP vocabulary normalization for Moves, Items, and Berries."""
+
+    def clean_assets(self, raw_assets: list) -> pd.DataFrame:
         """
         Cleans and formats the asset data (items or berries) to extract relevant information and convert it into a DataFrame.
         Normalises text columns, fixes text errors, removes unwanted entries and drops unnecessary columns.
@@ -137,54 +113,40 @@ class PokemonDataCleaner:
         Returns:
             pd.DataFrame: cleaned and formatted asset data
         """
-        asset_df = self._parse_assets_table(raw_assets)
+        asset_df = self._parse_assets(raw_assets)
         asset_df = asset_df[
             ~asset_df["name"].str.contains(r"\?", regex=True, na=False)
         ].copy()
 
-        asset_df["name"] = self.normalise_text("name", asset_df)
-        asset_df["description"] = self.normalise_text("description", asset_df)
+        asset_df["name"] = helper.normalise_text("name", asset_df)
+        asset_df["description"] = helper.normalise_text("description", asset_df)
 
-        asset_df = self._change_vocab_assets(asset_df)
+        asset_df = self._change_assets_vocab(asset_df)
 
         return asset_df.drop(columns=["id"]).reset_index(drop=True)
 
-    def _change_vocab_assets(
-        self, df: pd.DataFrame, column_name: str = "description"
-    ) -> pd.DataFrame:
+    def clean_moves(self, raw_moves: list) -> pd.DataFrame:
         """
-        Change words for synonyms to help improve the performance of the TF-IDF similarity finder for
-        Asset recommendation.
+        Cleans and formats the move data to extract relevant information and convert it into a DataFrame.
+        Normalises text columns, fixes text errors and drops unnecessary columns.
 
         Args:
-            df (pd.DataFrame): df to update
-            column_name (str, optional): Defaults to "description".
+            raw_moves (list): list of raw move data extracted from the HTML table
 
         Returns:
-            pd.DataFrame: updated df.
+            pd.DataFrame: cleaned and formatted move data
         """
-        replacements = {
-            r"awakens(?:\s+(?:a\s+)?sleeping)?": "heals sleep",
-            r"(?:a\s+)?po(?:is|si)on(?:ed|ing)?": "poison",
-            r"defrosts pokemon|defrosts a frozen": "heals freeze",
-            r"paralyzed": "paralysis",
-            r"^.*?\bthat\b\s*": "",
-            r"(?i)(?:of\s+a\s+)?pokemon(?:\s+of\s+a)?": "",
-            r" s ": " of ",
-            r"a hold item that |hold item:": "",
-            r"sp def": "sp_def",
-            r"sp atk": "sp_atk",
-        }
+        moves_df = self._parse_moves(raw_moves)
 
-        df[column_name] = df[column_name].replace(replacements, regex=True)
+        moves_df["name"] = helper.normalise_text("name", moves_df)
+        moves_df["type"] = helper.normalise_text("type", moves_df)
+        moves_df["effect"] = helper.normalise_text("effect", moves_df)
 
-        df[column_name] = (
-            df[column_name].str.replace(r"\s+", " ", regex=True).str.strip()
-        )
+        moves_df = self._change_moves_vocab(moves_df)
 
-        return df
+        return moves_df.drop(columns=["cat"])
 
-    def _parse_assets_table(self, raw_assets: list) -> pd.DataFrame:
+    def _parse_assets(self, raw_assets: list) -> pd.DataFrame:
         """
         Parses the raw asset data to extract relevant information and convert it into a DataFrame.
         Skips entries that are related to contests descriptions.
@@ -230,28 +192,42 @@ class PokemonDataCleaner:
 
         return pd.DataFrame(asset_data)
 
-    def clean_moves(self, raw_moves: list) -> pd.DataFrame:
+    def _change_assets_vocab(
+        self, df: pd.DataFrame, column_name: str = "description"
+    ) -> pd.DataFrame:
         """
-        Cleans and formats the move data to extract relevant information and convert it into a DataFrame.
-        Normalises text columns, fixes text errors and drops unnecessary columns.
+        Change words for synonyms to help improve the performance of the TF-IDF similarity finder for
+        Asset recommendation.
 
         Args:
-            raw_moves (list): list of raw move data extracted from the HTML table
+            df (pd.DataFrame): df to update
+            column_name (str, optional): Defaults to "description".
 
         Returns:
-            pd.DataFrame: cleaned and formatted move data
+            pd.DataFrame: updated df.
         """
-        moves_df = self._parse_moves_table(raw_moves)
+        replacements = {
+            r"awakens(?:\s+(?:a\s+)?sleeping)?": "heals sleep",
+            r"(?:a\s+)?po(?:is|si)on(?:ed|ing)?": "poison",
+            r"defrosts pokemon|defrosts a frozen": "heals freeze",
+            r"paralyzed": "paralysis",
+            r"^.*?\bthat\b\s*": "",
+            r"(?i)(?:of\s+a\s+)?pokemon(?:\s+of\s+a)?": "",
+            r" s ": " of ",
+            r"a hold item that |hold item:": "",
+            r"sp def": "sp_def",
+            r"sp atk": "sp_atk",
+        }
 
-        moves_df["name"] = self.normalise_text("name", moves_df)
-        moves_df["type"] = self.normalise_text("type", moves_df)
-        moves_df["effect"] = self.normalise_text("effect", moves_df)
+        df[column_name] = df[column_name].replace(replacements, regex=True)
 
-        moves_df = self._change_vocab_moves(moves_df)
+        df[column_name] = (
+            df[column_name].str.replace(r"\s+", " ", regex=True).str.strip()
+        )
 
-        return moves_df.drop(columns=["cat"])
+        return df
 
-    def _parse_moves_table(self, raw_moves: list) -> pd.DataFrame:
+    def _parse_moves(self, raw_moves: list) -> pd.DataFrame:
         """
         Parses the raw move data to extract relevant information and convert it into a DataFrame.
         Skips moves that are of the "status" category.
@@ -290,30 +266,26 @@ class PokemonDataCleaner:
 
         return pd.DataFrame(move_data)
 
-    def _change_vocab_moves(
+    def _change_moves_vocab(
         self, df: pd.DataFrame, column_name: str = "effect"
     ) -> pd.DataFrame:
         # Pandas applies these in order. Specific phrases go first, general cleanup goes last.
         replacements = {
-            # 1. Numbers (Moved from clean_moves)
             r"\b2\b": "two",
             r"\b3\b": "three",
             r"\b4\b": "four",
             r"\b5\b": "five",
-            # 2. Specific phrases
             r"power doubles if user.*": "power doubles if user has status problem",
             r"(?:may\s+)?(?:badly\s+)?poison\s+opponent": "inflicts poison",
             r"(?:may\s+)?burn\s+opponent": "inflicts burn",
             r"(?:may\s+)?paralyze\s+opponent": "inflicts paralysis",
             r"(?:may\s+)?confuse\s+opponent": "inflicts confusion",
-            r"paralysis opponent": "inflicts paralysis",  # Catching your edge case
-            # 3. Stats & Modifiers
+            r"paralysis opponent": "inflicts paralysis",
             r"special attack": "sp_atk",
             r"special defense": "sp_def",
             r"\blowers?\s+users?\b": "lowers users stat",
             r"\blowers?\s+opponents?\b": "lowers opponents",
             r"\braises?\b": "raises",
-            # 4. General conditions & noise words
             r"paralyzed?|is paralysis": "paralysis",
             r"poisoned": "poison",
             r"burned": "burn",
@@ -324,12 +296,26 @@ class PokemonDataCleaner:
 
         df[column_name] = df[column_name].replace(replacements, regex=True)
 
-        # Final sweep for double spaces
         df[column_name] = (
             df[column_name].str.replace(r"\s+", " ", regex=True).str.strip()
         )
 
         return df
+
+
+class PokemonCleaner:
+    """
+    Orchestrates the cleaning, formatting, and normalization of raw Pokémon Emerald data.
+    """
+
+    def __init__(self, pokemon_file: str):
+        """
+        Initialises the cleaning with the pokemon file name.
+
+        Args:
+            pokemon_file (str): name of the pokemon file
+        """
+        self.pokemon_file = pokemon_file
 
     def clean_pokemon(self, moves_df: pd.DataFrame) -> pd.DataFrame:
         """
@@ -343,30 +329,43 @@ class PokemonDataCleaner:
         Returns:
             pd.DataFrame: cleaned and formatted Pokémon data
         """
-        pokemon_df = self._clean_pokemon_base_dataset()
-        pokemon_df = self._clean_pokemon_type_two_column(pokemon_df)
-        pokemon_df = self._defense_attack_columns(pokemon_df)
-        pokemon_df = self._add_evolution_logic(pokemon_df)
-        pokemon_df = self._map_moves_by_type(pokemon_df, moves_df)
 
-        defense_cols = sorted(
-            [col for col in pokemon_df.columns if col.startswith("defense_")]
+        def _reorder_columns(df: pd.DataFrame) -> pd.DataFrame:
+            """
+            Local helper to calculate and apply final column ordering.
+
+            Args:
+                df (pd.DataFrame): pokemon_df
+
+            Returns:
+                pd.DataFrame: dataframe with ordered columns
+            """
+            defense_cols = sorted(
+                [col for col in df.columns if col.startswith("defense_")]
+            )
+            attack_cols = sorted(
+                [col for col in df.columns if col.startswith("attack_")]
+            )
+
+            new_order = (
+                constants.BASE_COLS
+                + constants.STATS_COLS
+                + defense_cols
+                + attack_cols
+                + constants.SUFFIX_COLS
+            )
+            return df[new_order]
+
+        return (
+            self._clean_base_dataset()
+            .pipe(self._clean_type_columns)
+            .pipe(self._interaction_columns)
+            .pipe(self._add_evolution_logic)
+            .pipe(self._map_moves_by_type, moves_df=moves_df)
+            .pipe(_reorder_columns)
         )
-        attack_cols = sorted(
-            [col for col in pokemon_df.columns if col.startswith("attack_")]
-        )
 
-        new_order = (
-            constants.BASE_COLS
-            + constants.STATS_COLS
-            + defense_cols
-            + attack_cols
-            + constants.SUFFIX_COLS
-        )
-
-        return pokemon_df[new_order]
-
-    def _clean_pokemon_base_dataset(self):
+    def _clean_base_dataset(self):
         """
         Cleans the base Pokemon dataset.
         Pokemon from Pokemon Emerald, Generation 3 and other Pokemon from Gen 1 and 2 are kept.
@@ -402,13 +401,13 @@ class PokemonDataCleaner:
         ] = False
 
         # Normalise text columns
-        pokemon_df["name"] = self.normalise_text("name", pokemon_df)
-        pokemon_df["type1"] = self.normalise_text("type1", pokemon_df)
-        pokemon_df["type2"] = self.normalise_text("type2", pokemon_df)
+        pokemon_df["name"] = helper.normalise_text("name", pokemon_df)
+        pokemon_df["type1"] = helper.normalise_text("type1", pokemon_df)
+        pokemon_df["type2"] = helper.normalise_text("type2", pokemon_df)
 
         return pokemon_df
 
-    def _clean_pokemon_type_two_column(self, pokemon_df: pd.DataFrame) -> pd.DataFrame:
+    def _clean_type_columns(self, pokemon_df: pd.DataFrame) -> pd.DataFrame:
         """
         Cleans the Type 2 column in the Pokémon DataFrame.
         If Type 1 and Type 2 are identical, Type 2 is set to None.
@@ -438,7 +437,7 @@ class PokemonDataCleaner:
         pokemon_df.loc[pokemon_df["type2"] == "fairy", "type2"] = None
         return pokemon_df
 
-    def _defense_attack_columns(self, pokemon_df: pd.DataFrame) -> pd.DataFrame:
+    def _interaction_columns(self, pokemon_df: pd.DataFrame) -> pd.DataFrame:
         """
         Defense columns are updated for the Pokemon where Type 2 was removed.
         Attack columns are created.
@@ -492,6 +491,16 @@ class PokemonDataCleaner:
         return pokemon_df
 
     def _add_evolution_logic(self, pokemon_df: pd.DataFrame) -> pd.DataFrame:
+        """
+        Maps evolutionary data to the Pokémon DataFrame using predefined constants.
+
+        Args:
+            pokemon_df (pd.DataFrame): Pokémon data
+
+        Returns:
+            pd.DataFrame: updated DataFrame with 'family_tree', 'evolution_level',
+            and 'fully_evolved' columns
+        """
         pokemon_df["family_tree"] = pokemon_df["pid"].map(
             lambda x: constants.EVOLUTION_MAP.get(int(x), {}).get("family_tree", int(x))
         )
@@ -508,6 +517,18 @@ class PokemonDataCleaner:
     def _map_moves_by_type(
         self, pokemon_df: pd.DataFrame, moves_df: pd.DataFrame
     ) -> pd.DataFrame:
+        """
+        Assigns a list of potential moves to each Pokémon based on their typing.
+
+        Matches the Type 1 and Type 2 against the types of moves.
+
+        Args:
+            pokemon_df (pd.DataFrame): Pokemon data
+            moves_df (pd.DataFrame): moves data
+
+        Returns:
+            pd.DataFrame: Updated pokemon_df with a 'moves' column containing lists of attack names
+        """
         type_to_attacks = {}
         for _, row in moves_df.iterrows():
             move_type = str(row.get("type", "")).strip().lower()
@@ -518,7 +539,16 @@ class PokemonDataCleaner:
                     type_to_attacks[move_type] = []
                 type_to_attacks[move_type].append(move_name)
 
-        def get_attacks_for_pokemon(p_row):
+        def _get_attacks_for_pokemon(p_row: pd.Series) -> list:
+            """
+            Extracts and combines all valid moves for a single Pokémon based on its types.
+
+            Args:
+                p_row (pd.Series): row from pokemon_df
+
+            Returns:
+                list: list of attack names corresponding to the type
+            """
             t1 = str(p_row.get("type1", "")).strip().lower()
             t2 = str(p_row.get("type2", "")).strip().lower()
             combined_attacks = []
@@ -530,47 +560,54 @@ class PokemonDataCleaner:
 
             return combined_attacks
 
-        pokemon_df["moves"] = pokemon_df.apply(get_attacks_for_pokemon, axis=1)
+        pokemon_df["moves"] = pokemon_df.apply(_get_attacks_for_pokemon, axis=1)
         return pokemon_df
 
-    def filter_by_encounter(
-        self, pokemon_df: pd.DataFrame, encounter_id: str | None, starter_id: int | None
-    ) -> pd.DataFrame:
-        if not encounter_id:
-            log.info(
-                "No specific encounter provided. Defaulting to full pool milestone context."
-            )
-            filtered_df = pokemon_df.copy()
-        else:
-            encounter_key = encounter_id.strip().lower()
 
-            if encounter_key not in constants.CATCHABLE_MILESTONES:
-                log.warning(
-                    f"Encounter '{encounter_key}' not found in config mapping keys. Using full milestone pool."
-                )
-                filtered_df = pokemon_df.copy()
-            else:
-                allowed_ids = constants.CATCHABLE_MILESTONES[encounter_key]
-                filtered_df = pokemon_df[pokemon_df["pid"].isin(allowed_ids)].copy()
+class DataCleaner:
+    """Manages the execution flow of all data cleaners."""
 
-        if starter_id in constants.STARTERS:
-            all_starter_groups = constants.STARTERS.keys()
-            omitted_ids = []
+    def __init__(self, pokemon_file: str):
+        """
+        Initialises the cleaners.
 
-            for s_key in all_starter_groups:
-                if s_key != starter_id:
-                    # Collect the unselected starter tracks to throw them out
-                    omitted_ids.extend(constants.STARTERS[s_key])
+        Args:
+            pokemon_file (str): pokemon file name
+        """
+        self.trainer_cleaner = TrainerCleaner()
+        self.asset_cleaner = AssetCleaner()
+        self.pokemon_cleaner = PokemonCleaner(pokemon_file)
 
-            filtered_df = filtered_df[~filtered_df["pid"].isin(omitted_ids)].copy()
-            log.info(
-                f"Isolated starter family '{starter_id}'. Dropped unselected lines: {omitted_ids}"
-            )
+    def run(
+        self, trainers_raw: list, items_raw: list, berries_raw: list, moves_raw: list
+    ) -> tuple:
+        """
+        Executes the complete data cleaning for all datasets.
 
-        log.info(f"Final filtered candidate pool contains {len(filtered_df)} records.")
-        return filtered_df
+        Args:
+            trainers_raw (list): raw HTML data for trainers
+            items_raw (list): raw HTML data for items
+            berries_raw (list): raw HTML data for berries
+            moves_raw (list): raw HTML data for moves
 
-    def save_cleaned_datasets(
+        Returns:
+            tuple: tuple containing the cleaned data structures
+        """
+        log.info("Starting Data Pipeline Execution...")
+
+        trainers_data = self.trainer_cleaner.clean(trainers_raw)
+        items_df = self.asset_cleaner.clean_assets(items_raw)
+        berries_df = self.asset_cleaner.clean_assets(berries_raw)
+        moves_df = self.asset_cleaner.clean_moves(moves_raw)
+        pokemon_df = self.pokemon_cleaner.clean_pokemon(moves_df)
+
+        self._save_cleaned_datasets(
+            pokemon_df, items_df, berries_df, moves_df, trainers_data
+        )
+
+        return pokemon_df, items_df, berries_df, moves_df, trainers_data
+
+    def _save_cleaned_datasets(
         self,
         pokemon: pd.DataFrame,
         items: pd.DataFrame,
@@ -578,6 +615,16 @@ class PokemonDataCleaner:
         moves: pd.DataFrame,
         trainers: list,
     ):
+        """
+        Exports all cleaned datasets to their respective storage formats (CSV or JSON).
+
+        Args:
+            pokemon (pd.DataFrame): cleaned pokemon df
+            items (pd.DataFrame): cleaned items df
+            berries (pd.DataFrame): cleaned berries df
+            moves (pd.DataFrame): cleaned moves df
+            trainers (list): cleaned trainers dict
+        """
         helper.df_to_csv(pokemon, "pokemon_clean")
         helper.df_to_csv(items, "items_clean")
         helper.df_to_csv(berries, "berries_clean")

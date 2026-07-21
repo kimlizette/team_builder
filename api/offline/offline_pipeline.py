@@ -1,7 +1,7 @@
 # python -m offline.offline_pipeline
 import logging
 
-from offline.data_cleaning import PokemonDataCleaner
+from offline.data_cleaning import DataCleaner
 from offline.data_collection import PokemonDataScraper
 from offline.exploratory_analysis import PokemonExploratoryAnalyzer
 from offline.synthetic_data import PokemonMatchupGenerator
@@ -22,24 +22,15 @@ def run_offline() -> None:
     log.info("Collecting data")
     scraper = PokemonDataScraper()
     trainers_raw = scraper.scrape_trainers()
-    items_raw, berries_raw = scraper.scrape_items_and_berries()
+    items_raw, berries_raw = scraper.scrape_assets()
     moves_raw = scraper.scrape_moves()
 
     # Step 2: Data Cleaning & Preprocessing
     log.info("Data cleaning")
-    cleaner = PokemonDataCleaner("pokemon")
-    trainers_data = cleaner.clean_trainers_and_held_items(trainers_raw)
-    items_df = cleaner.clean_asset(items_raw)
-    berries_df = cleaner.clean_asset(berries_raw)
-    moves_df = cleaner.clean_moves(moves_raw)
-    pokemon_df = cleaner.clean_pokemon(moves_df)
+    cleaner = DataCleaner("pokemon")
 
-    cleaner.save_cleaned_datasets(
-        pokemon_df,
-        items_df,
-        berries_df,
-        moves_df,
-        trainers_data,
+    pokemon_df, items_df, berries_df, moves_df, trainers_data = cleaner.run(
+        trainers_raw, items_raw, berries_raw, moves_raw
     )
 
     # Step 3: EDA

@@ -15,8 +15,8 @@ class PokemonDataScraper:
 
     def __init__(self):
         """
-        Initializes the scraper with target URLs for trainers, items/berries, and moves.
-        """        
+        Initialises the scraper with target URLs for trainers, items/berries, and moves.
+        """
         self.opponents_url: str = "https://pokemondb.net/emerald/gymleaders-elitefour"
         self.items_berries_url: str = "https://bulbapedia.bulbagarden.net/wiki/List_of_items_by_pocket_in_Pok%C3%A9mon_Ruby,_Sapphire,_and_Emerald"
         self.moves_url = "https://pokemondb.net/move/generation/3"
@@ -29,7 +29,7 @@ class PokemonDataScraper:
             ValueError: if a network or HTTP error occurs during the request.
 
         Returns:
-            list: list of BeautifulSoup Tag objects, where each tag is a div 
+            list: list of BeautifulSoup Tag objects, where each tag is a div
             container holding a trainer's Pokémon team details.
         """
         try:
@@ -51,7 +51,7 @@ class PokemonDataScraper:
             log.error(f"Unexpected structural parser crash: {err}")
             raise
 
-    def scrape_items_and_berries(self) -> tuple:
+    def scrape_assets(self) -> tuple:
         """
         Fetches and extracts item and berry data tables from Bulbapedia.
 
@@ -59,9 +59,9 @@ class PokemonDataScraper:
             ValueError: if a network or HTTP error occurs during the request.
 
         Returns:
-            tuple: tuple containing two BeautifulSoup Tag objects (tables). 
+            tuple: tuple containing two BeautifulSoup Tag objects (tables).
             The first element is the items table, and the second is the berries table.
-        """        
+        """
         try:
             response = requests.get(self.items_berries_url)
             response.raise_for_status()
@@ -98,9 +98,9 @@ class PokemonDataScraper:
             ValueError: if a network or HTTP error occurs during the request.
 
         Returns:
-            list: list of BeautifulSoup Tag objects, where each tag is a div 
+            list: list of BeautifulSoup Tag objects, where each tag is a div
             container holding move details.
-        """        
+        """
         try:
             response = requests.get(self.moves_url)
             response.raise_for_status()
