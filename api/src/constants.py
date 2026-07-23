@@ -931,7 +931,7 @@ BOSS_CHRON_ORDER = [
     "rival3",
     "winona",
     "rival4",
-    "tate and liza",
+    "tate & liza",
     "juan",
     "rival5",
     "elite four",
@@ -1122,7 +1122,7 @@ CATCHABLE_MILESTONES = {
     # Rival 4: Lilycove City
     "rival4": [],
     # 7: Tate and Liza (Mossdeep Gym)
-    "tate and liza": [
+    "tate & liza": [
         370,  # Luvdisc
         222,  # Corsola
         120,  # Staryu
