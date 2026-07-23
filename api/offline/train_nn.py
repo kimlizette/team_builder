@@ -3,13 +3,13 @@ from pathlib import Path
 
 import matplotlib.pyplot as plt
 import numpy as np
+from keras.callbacks import EarlyStopping
+from keras.layers import Concatenate, Dense, Dropout, Input
+from keras.models import Model
+from keras.optimizers import Adam
+from keras.regularizers import l2
 from sklearn.model_selection import train_test_split
 from sklearn.preprocessing import StandardScaler
-from tensorflow.keras.callbacks import EarlyStopping
-from tensorflow.keras.layers import Concatenate, Dense, Dropout, Input
-from tensorflow.keras.models import Model
-from tensorflow.keras.optimizers import Adam
-from tensorflow.keras.regularizers import l2
 
 from src import constants
 from src.feature_engineering import transform_dominant_features
@@ -19,47 +19,64 @@ log = logging.getLogger(__name__)
 
 
 class PokemonNNTrainer:
+    """
+    Orchestrates the data pipeline and multi-task neural network training for Pokémon matchups.
+
+    This class loads offline synthetic matchup data, preprocesses it, and constructs a
+    dual-branch neural network. The network uses multi-task learning to simultaneously
+    predict a continuous win probability and classify a categorical strategic scenario.
+    """
+
     def __init__(self):
+        """
+        Initialises the trainer, defines file paths, and sets structural hyperparameters.
+        """
         self.storage_dir = Path("storage")
         self.X_out_file = self.storage_dir / "X_offline_train.npy"
         self.y_out_file = self.storage_dir / "y_offline_train.npy"
-
         self.num_interaction = 36
+        self.num_types = len(constants.TYPE_COLS)
+        self.num_assets = 40
+        self.scaler = StandardScaler()
+        self.model = None
+        self.history = None
 
         # Configuration hyper-parameters
         self.input_shape = ()
         self.test_size = 0.2
         self.random_state = 42
 
-        # Placeholders for states
-        self.scaler = StandardScaler()
-        self.model = None
-        self.history = None
+    def load_and_preprocess_data(
+        self,
+    ) -> tuple:
+        """
+        Loads, scales, and engineers features for the training and validation datasets.
 
-    def load_and_preprocess_data(self):
+        Reads the generated .npy tensors, splits them into training and validation sets,
+        and fits a StandardScaler. Dynamically calculates the feature block sizes based
+        on the constants and applies custom dominant-feature transformations.
+
+        Returns:
+            tuple: X_train, X_val, y_train, y_val
+        """
         log.info("Loading dataset arrays")
         X = np.load(self.X_out_file)
         y = np.load(self.y_out_file)
 
-        # 1. Calculate dimensions dynamically
-        NUM_TYPES = len(constants.TYPE_COLS)
-        NUM_ASSETS = 40
-
         # Define the structure of a single Pokemon block
         pkmn_block = (
             ["stat_"] * 6
-            + ["type_"] * NUM_TYPES
-            + ["defense_"] * NUM_TYPES
-            + ["attack_"] * NUM_TYPES
+            + ["type_"] * self.num_types
+            + ["defense_"] * self.num_types
+            + ["attack_"] * self.num_types
         )
 
-        # Build the full map based on your concatenation order:
-        # [p1_bio, p1_asset, p2_bio, p2_asset, interaction]
+        # Build the full map based on concatenation order
         mock_feature_cols = (
             pkmn_block
-            + ["asset_"] * NUM_ASSETS
+            + ["asset_"] * self.num_assets
             + pkmn_block
-            + ["asset_"] * NUM_ASSETS
+            + ["asset_"] * self.num_assets
             + ["interaction_"] * self.num_interaction
         )
 
@@ -67,13 +84,13 @@ class PokemonNNTrainer:
             X, y, test_size=self.test_size, random_state=self.random_state
         )
 
-        # 2. Scaling
+        # Scaling
         self.scaler = StandardScaler()
         X_train = self.scaler.fit_transform(X_train)
         X_val = self.scaler.transform(X_val)
 
-        # 3. Transform
-        player_1_block_len = len(pkmn_block) + NUM_ASSETS
+        # Transform
+        player_1_block_len = len(pkmn_block) + self.num_assets
 
         X_train = transform_dominant_features(
             X_train,
@@ -90,30 +107,42 @@ class PokemonNNTrainer:
         return X_train, X_val, y_train, y_val
 
     def build_model(self) -> Model:
+        """
+        Construction of a regularised, dual-branch, multi-task neural network.
 
+        - Branch 1 (Stat): Processes standard biometric and asset features with L2 reg.
+        - Branch 2 (Math): Processes the pre-calculated interaction matrix.
+        The branches are concatenated to feed into two separate output heads: a continuous
+        advantage output and a categorical tip output.
+
+        Returns:
+            Model: multi-task model
+        """
         log.info("Constructing highly regularized multi-task network layers")
 
-        stat_shape = (self.input_shape[0] - 36,)
+        stat_shape = (self.input_shape[0] - self.num_interaction,)
         math_shape = (self.num_interaction,)
 
         stat_input = Input(shape=stat_shape, name="stat_input")
         math_input = Input(shape=math_shape, name="math_input")
 
-        # 2. Stat Branch
+        # Stat Branch
         stat_branch = Dense(64, activation="relu", kernel_regularizer=l2(0.001))(
             stat_input
         )
         stat_branch = Dropout(0.3)(stat_branch)
 
-        # 3. Math Branch
+        # Math Branch
         math_branch = Dense(32, activation="relu")(math_input)
         math_branch = Dense(32, activation="relu")(math_branch)
 
-        # 4. Concatenate
+        # Concatenate
         combined = Concatenate()([stat_branch, math_branch])
 
-        # 5. Decision Branch
+        # Shared Decision Branch
         shared = Dense(64, activation="relu")(combined)
+
+        # Multi-task Heads
         advantage_output = Dense(1, activation="sigmoid", name="advantage_output")(
             shared
         )
@@ -148,15 +177,29 @@ class PokemonNNTrainer:
         epochs: int = 40,
         batch_size: int = 128,
     ):
+        """
+        Executes the backpropagation loop for the multi-task network.
+
+        Splits the unified feature arrays back into stat and math to feed the dual-input
+        network architecture. Uses early stopping to prevent overfitting.
+
+        Args:
+            X_train (np.ndarray): preprocessed training feature matrix
+            X_val (np.ndarray): preprocessed validation feature matrix
+            y_train (np.ndarray): training target matrix (Advantage, Tip Class)
+            y_val (np.ndarray): validation target matrix (Advantage, Tip Class)
+            epochs (int, optional): max number of training epochs. Defaults to 40
+            batch_size (int, optional): samples per gradient update. Defaults to 128
+        """
         if self.model is None:
             self.build_model()
 
-        # 1. Split the data
-        X_train_main = X_train[:, :-36]
-        X_train_math = X_train[:, -36:]
+        # Split the data dynamically using self.num_interaction
+        X_train_main = X_train[:, : -self.num_interaction]
+        X_train_math = X_train[:, -self.num_interaction :]
 
-        X_val_main = X_val[:, :-36]
-        X_val_math = X_val[:, -36:]
+        X_val_main = X_val[:, : -self.num_interaction]
+        X_val_math = X_val[:, -self.num_interaction :]
 
         early_stop = EarlyStopping(
             monitor="val_loss",
@@ -181,17 +224,22 @@ class PokemonNNTrainer:
 
         model_out = self.storage_dir / "matchup_evaluator.keras"
         self.model.save(model_out)
+        self._plot_learning_curves()
 
-    def plot_learning_curves(self):
+    def _plot_learning_curves(self):
+        """
+        Generates and saves a two-panel visualization of the network's training history.
+
+        Both the regression and classification heads are being plotted.
+        """
         if self.history is None:
-            log.error("No training context found. Run .train() before plotting curves.")
+            log.error("No training context found")
             return
-
-        log.info("Plotting split regression and classification performance curves")
+        log.info("Plotting regression and classification performance curves")
 
         plt.figure(figsize=(12, 5), facecolor="#f8f9fa")
 
-        # Plot Head A: Win Advantage Loss Progression
+        # Plot Head A
         plt.subplot(1, 2, 1)
         plt.plot(
             self.history.history["advantage_output_loss"],
@@ -206,13 +254,13 @@ class PokemonNNTrainer:
             linewidth=2,
             linestyle="--",
         )
-        plt.title("Win Advantage Head Loss (MSE)")
+        plt.title("Win Advantage Head Loss")
         plt.xlabel("Epochs")
         plt.ylabel("Loss")
         plt.legend()
         plt.grid(True, linestyle=":", alpha=0.6)
 
-        # Plot Head B: Tactical Tip Loss Progression
+        # Plot Head B
         plt.subplot(1, 2, 2)
         plt.plot(
             self.history.history["tip_output_loss"],
@@ -227,12 +275,13 @@ class PokemonNNTrainer:
             linewidth=2,
             linestyle="--",
         )
-        plt.title("Tactical Tip Head Loss (Cross-Entropy)")
+        plt.title("Tactical Tip Head Loss")
         plt.xlabel("Epochs")
         plt.ylabel("Loss")
         plt.legend()
         plt.grid(True, linestyle=":", alpha=0.6)
 
         plt.tight_layout()
+
         chart_out = self.storage_dir / "nn_training_evaluation.png"
         plt.savefig(chart_out, dpi=300, bbox_inches="tight")

@@ -12,15 +12,50 @@ log = logging.getLogger(__name__)
 
 
 class PokemonMatchupGenerator:
+    """
+    Generates synthetic Pokémon battle matchups for offline neural network training.
+    """
+
     def __init__(self):
+        """
+        Initialises the generation of Pokemon battle matchs with the pokemon file name.
+        """
+        self.storage_dir = Path("storage")
         self.X_out_file = "X_offline_train"
         self.y_out_file = "y_offline_train"
         self._pokemon_move_types_lookup = []
 
     def _get_pokemon_move_types(self, idx: int) -> list[int]:
+        """
+        Retrieves the available move types for a specific Pokémon.
+
+        Args:
+            idx (int): pokedex ID
+
+        Returns:
+            list[int]: list of integers representing the indices of available move types.
+        """
         return self._pokemon_move_types_lookup[idx]
 
-    def _get_interaction_vector(self, p1_types_bin, p2_types_bin):
+    def _get_interaction_vector(
+        self, p1_types_bin: np.ndarray, p2_types_bin: np.ndarray
+    ) -> np.ndarray:
+        """
+        Calculates the logarithmic type interaction vector between two Pokémon.
+
+        Evaluates how P1 and P2 specific types interact offensively and defensively
+        against all possible types in the game. It uses Gen 3 mechanics to calculate
+        damage multipliers, scales them using log2 to normalise extreme variance,
+        and concatenates them into a single continuous feature array for the NN.
+
+        Args:
+            p1_types_bin (np.ndarray): array representing the weighting of P1 types.
+            p2_types_bin (np.ndarray):  array representing the weighting of P2 types.
+
+        Returns:
+            np.ndarray: concatenated array containing the offensive and
+                defensive logarithmic multiplier vectors.
+        """
         type_names = [col.replace("type_", "").lower() for col in constants.TYPE_COLS]
 
         p1_weighted = {
@@ -53,16 +88,22 @@ class PokemonMatchupGenerator:
             defensive_v.append(np.log2(multiplier + 1e-9))
         return np.concatenate([offensive_v, defensive_v])
 
-    def generate_dataset(
-        self,
-        master_file: str,
-        num_samples: int = 100000,
-    ):
+    def _prepare_feature_matrices(self, master_file: str) -> tuple:
+        """
+        Loads and formats all necessary CSVs into feature arrays and dataframes.
+
+        Args:
+            master_file (str): master filename
+
+        Returns:
+            tuple: feature arrays and dataframes
+        """
         master_df: pd.DataFrame = helper.csv_to_df(master_file)
+        master_df.columns = master_df.columns.astype(str)
+
         items_tfidf = helper.csv_to_df("items_vect")
         berries_tfidf = helper.csv_to_df("berries_vect")
-        moves_features = helper.csv_to_df("moves_vect")
-        moves_features.index = moves_features.index.astype(str).str.strip().str.lower()
+        moves_df = helper.csv_to_df("moves_clean")
 
         items_tfidf.columns = range(items_tfidf.shape[1])
         berries_tfidf.columns = range(berries_tfidf.shape[1])
@@ -71,10 +112,9 @@ class PokemonMatchupGenerator:
         combined_assets.index = (
             combined_assets.index.astype(str).str.strip().str.lower()
         )
-
-        numeric_assets = combined_assets.select_dtypes(include=["number"])
-        asset_values = numeric_assets.values.astype(float)
-        master_df.columns = master_df.columns.astype(str)
+        asset_values = combined_assets.select_dtypes(include=["number"]).values.astype(
+            float
+        )
 
         defense_cols = [col for col in master_df.columns if col.startswith("defense_")]
         attack_cols = [col for col in master_df.columns if col.startswith("attack_")]
@@ -84,12 +124,25 @@ class PokemonMatchupGenerator:
         )
         all_bios = master_df[bio_feature_cols].values.astype(float)
 
+        # Pre-compute dictionary for O(1) index lookups during the main loop
+        bio_col_idx_map = {
+            col_name: idx for idx, col_name in enumerate(bio_feature_cols)
+        }
+
+        return master_df, moves_df, asset_values, all_bios, bio_col_idx_map
+
+    def _build_move_lookup(self, master_df: pd.DataFrame, moves_df: pd.DataFrame):
+        """
+        Parses available moves to cache the elemental type indices for each Pokemon
+
+        Args:
+            master_df (pd.DataFrame): master dataframe
+            moves_df (pd.DataFrame): moves dataframe
+        """
         type_name_to_idx = {
             t_col.replace("type_", "").lower(): idx
             for idx, t_col in enumerate(constants.TYPE_COLS)
         }
-
-        moves_df = helper.csv_to_df("moves_clean")
 
         self._pokemon_move_types_lookup = []
         for _, row in master_df.iterrows():
@@ -100,7 +153,7 @@ class PokemonMatchupGenerator:
                 except (ValueError, SyntaxError):
                     attacks = []
 
-            move_types_for_this_pkmn = set()
+            move_types = set()
             for attack_name in attacks:
                 match = moves_df[
                     moves_df["name"].str.lower() == str(attack_name).lower()
@@ -108,141 +161,154 @@ class PokemonMatchupGenerator:
                 if not match.empty:
                     m_type = str(match.iloc[0]["type"]).strip().lower()
                     if m_type in type_name_to_idx:
-                        move_types_for_this_pkmn.add(type_name_to_idx[m_type])
+                        move_types.add(type_name_to_idx[m_type])
 
-            self._pokemon_move_types_lookup.append(list(move_types_for_this_pkmn))
+            self._pokemon_move_types_lookup.append(list(move_types))
+
+    def _calculate_modifiers(
+        self,
+        pid: int,
+        p_bio: np.ndarray,
+        opp_bio: np.ndarray,
+        p_types: np.ndarray,
+        bio_col_pid_map: dict,
+    ) -> tuple:
+        """
+        Calculates the max offensive and defensive modifiers for a specific player.
+
+        Args:
+            pid (int): pokedex ID to look up available move types
+            p_bio (np.ndarray): array containing the player Pokemon's bios
+            opp_bio (np.ndarray): array containing the opponent Pokemon's bios
+            p_types (np.ndarray): array containing the types
+            bio_col_pid_map (dict): mapping of feature column names to their exact
+            integer indices within the biometric arrays.
+
+        Returns:
+            tuple: maximum offensive and highest defensive
+        """
+        attack_modifier, defense_modifier = 1.0, 1.0
+        available_move_types = self._get_pokemon_move_types(pid)
+
+        # Fallback to inherent types if no moves available
+        if not available_move_types:
+            available_move_types = np.where(p_types > 0)[0].tolist()
+
+        if available_move_types:
+            atk_mods, def_mods = [], []
+            for m_type_idx in available_move_types:
+                m_type_name = (
+                    constants.TYPE_COLS[m_type_idx].replace("type_", "").lower()
+                )
+
+                atk_col = f"attack_{m_type_name}"
+                if atk_col in bio_col_pid_map:
+                    atk_mods.append(p_bio[bio_col_pid_map[atk_col]])
+
+                def_col = f"defense_{m_type_name}"
+                if def_col in bio_col_pid_map:
+                    def_mods.append(opp_bio[bio_col_pid_map[def_col]])
+
+            if atk_mods:
+                attack_modifier = max(atk_mods)
+            if def_mods:
+                defense_modifier = max(def_mods)
+
+        return attack_modifier, defense_modifier
+
+    def generate_dataset(
+        self,
+        master_file: str,
+        num_samples: int = 100000,
+    ):
+        """
+        Assembles and exports a synthetic battle dataset of X features and y targets.
+
+        Loads a master_df containing the same data in pokemon_df and the encoded types.
+        Also loads vectorised items, berries, and moves.
+        Iteratively randomly pairs two Pokémon, assigns them randomised item/berry
+        vectors, and calculates the interaction matrix. Computes a multi-target array
+        comprising a logistic win probability and a discrete categorical tip classification.
+        Exports the resulting X and y matrices as NumPy (.npy) files to the storage directory.
+
+        Args:
+            master_file (str): filename of the core dataset
+            num_samples (int, optional): number of synthetic 1v1 matchups to
+                generate for the training dataset. Defaults to 100,000.
+        """
+
+        # Prepare Data
+        master_df, moves_df, asset_values, all_bios, bio_col_idx_map = (
+            self._prepare_feature_matrices(master_file)
+        )
+
+        # Lookups
+        self._build_move_lookup(master_df, moves_df)
 
         log.info(
             f"Assembling {num_samples} synthetic multi-dimensional battle matchups"
         )
-
         X_data, y_data = [], []
 
-        for i in range(num_samples):
-            idx1 = np.random.randint(0, len(master_df))
-            idx2 = np.random.randint(0, len(master_df))
+        num_types = len(constants.TYPE_COLS)
+        asset_feature_length = asset_values.shape[1]
+        num_pokemon = len(master_df)
+        num_assets = len(asset_values)
 
-            p1_bio = all_bios[idx1]
-            p2_bio = all_bios[idx2]
+        # Generate Samples
+        for _ in range(num_samples):
+            pid1, pid2 = np.random.randint(0, num_pokemon, size=2)
+            p1_bio, p2_bio = all_bios[pid1], all_bios[pid2]
 
-            asset_feature_length = asset_values.shape[1]
-
+            # Assign random assets (30% chance for empty zeros)
             p1_asset = (
-                asset_values[np.random.randint(0, len(asset_values))]
+                asset_values[np.random.randint(0, num_assets)]
                 if np.random.rand() < 0.7
                 else np.zeros(asset_feature_length)
             )
             p2_asset = (
-                asset_values[np.random.randint(0, len(asset_values))]
+                asset_values[np.random.randint(0, num_assets)]
                 if np.random.rand() < 0.7
                 else np.zeros(asset_feature_length)
             )
 
-            num_types = len(constants.TYPE_COLS)
-            p1_types = p1_bio[6 : 6 + num_types]
-            p2_types = p2_bio[6 : 6 + num_types]
-
+            p1_types, p2_types = p1_bio[6 : 6 + num_types], p2_bio[6 : 6 + num_types]
             type_interaction_vector = self._get_interaction_vector(p1_types, p2_types)
 
-            # PLAYER 1: Offensive and Defensive
-            p1_attack_modifier = 1.0
-            p1_defense_modifier = 1.0
-            p1_available_move_types = self._get_pokemon_move_types(idx1)
-
-            if not p1_available_move_types:
-                p1_available_move_types = np.where(p1_types > 0)[0].tolist()
-
-            if p1_available_move_types:
-                p1_atk_mods = []
-                p1_def_mods = []
-                for m_type_idx in p1_available_move_types:
-                    m_type_name = (
-                        constants.TYPE_COLS[m_type_idx].replace("type_", "").lower()
-                    )
-
-                    # Offensive
-                    attack_col_name = f"attack_{m_type_name}"
-                    if attack_col_name in bio_feature_cols:
-                        atk_global_idx = bio_feature_cols.index(attack_col_name)
-                        p1_atk_mods.append(p1_bio[atk_global_idx])
-
-                    # Defensive
-                    defense_col_name = f"defense_{m_type_name}"
-                    if defense_col_name in bio_feature_cols:
-                        def_global_idx = bio_feature_cols.index(defense_col_name)
-                        p1_def_mods.append(p2_bio[def_global_idx])
-
-                if p1_atk_mods:
-                    p1_attack_modifier = max(p1_atk_mods)
-                if p1_def_mods:
-                    p1_defense_modifier = max(p1_def_mods)
-
-            # PLAYER 2: Offensive and Defensive
-            p2_attack_modifier = 1.0
-            p2_defense_modifier = 1.0
-            p2_available_move_types = self._get_pokemon_move_types(idx2)
-
-            if not p2_available_move_types:
-                p2_available_move_types = np.where(p2_types > 0)[0].tolist()
-
-            if p2_available_move_types:
-                p2_atk_mods = []
-                p2_def_mods = []
-                for m_type_idx in p2_available_move_types:
-                    m_type_name = (
-                        constants.TYPE_COLS[m_type_idx].replace("type_", "").lower()
-                    )
-
-                    # Offensive
-                    attack_col_name = f"attack_{m_type_name}"
-                    if attack_col_name in bio_feature_cols:
-                        atk_global_idx = bio_feature_cols.index(attack_col_name)
-                        p2_atk_mods.append(p2_bio[atk_global_idx])
-
-                    # Defensive
-                    defense_col_name = f"defense_{m_type_name}"
-                    if defense_col_name in bio_feature_cols:
-                        def_global_idx = bio_feature_cols.index(defense_col_name)
-                        p2_def_mods.append(p1_bio[def_global_idx])
-
-                if p2_atk_mods:
-                    p2_attack_modifier = max(p2_atk_mods)
-                if p2_def_mods:
-                    p2_defense_modifier = max(p2_def_mods)
-
-            p1_total_power = (p1_attack_modifier * 2.5) - (p1_defense_modifier * 0.8)
-            p2_total_power = (p2_attack_modifier * 2.5) - (p2_defense_modifier * 0.8)
-
-            type_advantage_bonus = (p1_total_power - p2_total_power) * 2.5
-            total_raw_score = type_advantage_bonus
-
-            y_advantage = 1 / (1 + np.exp(-total_raw_score))
-
-            # Tips
-            tip_scenario_class = 0
-
-            # Class 2: Walled & Vulnerable
-            if p1_attack_modifier <= 1.0 and p1_defense_modifier > 1.0:
-                tip_scenario_class = 2
-
-            # Class 3: Offensive Sweeper
-            elif p1_attack_modifier > 1.5:
-                tip_scenario_class = 3
-
-            # Combine Regression and Classification
-            y_multi_task_target = np.array([y_advantage, float(tip_scenario_class)])
-            combined_row = np.concatenate(
-                [p1_bio, p1_asset, p2_bio, p2_asset, type_interaction_vector]
+            # Extract Modifiers
+            p1_atk_mod, p1_def_mod = self._calculate_modifiers(
+                pid1, p1_bio, p2_bio, p1_types, bio_col_idx_map
+            )
+            p2_atk_mod, p2_def_mod = self._calculate_modifiers(
+                pid2, p2_bio, p1_bio, p2_types, bio_col_idx_map
             )
 
-            X_data.append(combined_row)
-            y_data.append(y_multi_task_target)
+            # Compute Advantage Score
+            p1_total_power = (p1_atk_mod * 2.5) - (p1_def_mod * 0.8)
+            p2_total_power = (p2_atk_mod * 2.5) - (p2_def_mod * 0.8)
 
+            y_advantage = 1 / (1 + np.exp(-((p1_total_power - p2_total_power) * 2.5)))
+
+            # Evaluate Tip Classification Target
+            tip_scenario_class = 0
+            if p1_atk_mod <= 1.0 and p1_def_mod > 1.0:
+                tip_scenario_class = 2  # Walled & Vulnerable
+            elif p1_atk_mod > 1.5:
+                tip_scenario_class = 3  # Offensive Sweeper
+
+            # Assemble and Append
+            X_data.append(
+                np.concatenate(
+                    [p1_bio, p1_asset, p2_bio, p2_asset, type_interaction_vector]
+                )
+            )
+            y_data.append(np.array([y_advantage, float(tip_scenario_class)]))
+
+        # Save Outputs
         X_matrix = np.array(X_data, dtype=float)
         y_matrix = np.array(y_data, dtype=float)
 
-        storage_path = Path("storage")
-
-        np.save(storage_path / f"{self.X_out_file}.npy", X_matrix)
-        np.save(storage_path / f"{self.y_out_file}.npy", y_matrix)
-        log.info("Generated tensors successfully saved in storage outputs.")
+        self.storage_dir.mkdir(exist_ok=True)
+        np.save(self.storage_dir / f"{self.X_out_file}.npy", X_matrix)
+        np.save(self.storage_dir / f"{self.y_out_file}.npy", y_matrix)
+        log.info("Generated tensors successfully saved in storage outputs")

@@ -15,7 +15,8 @@ class TrainerCleaner:
 
     def clean(self, raw_trainers: list) -> list:
         """
-        Cleans and formats the raw trainer data, ensuring that held items are correctly assigned based on Pokémon IDs.
+        Cleans and formats the raw trainer data, ensuring that held items are correctly
+        assigned based on Pokémon IDs.
 
         Args:
             raw_trainers (list): list of raw trainer data extracted from the HTML table
@@ -527,7 +528,7 @@ class PokemonCleaner:
             moves_df (pd.DataFrame): moves data
 
         Returns:
-            pd.DataFrame: Updated pokemon_df with a 'moves' column containing lists of attack names
+            pd.DataFrame: pokemon_df with moves column containing lists of attack names
         """
         type_to_attacks = {}
         for _, row in moves_df.iterrows():

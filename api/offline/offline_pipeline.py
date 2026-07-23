@@ -15,7 +15,8 @@ log = logging.getLogger(__name__)
 def run_offline() -> None:
     """
     Offine pipeline for Pokémon Emerald Line Matching.
-    This function orchestrates the entire data collection, cleaning, feature engineering, and model training process.
+    This function orchestrates the entire data collection, cleaning,feature engineering,
+    and model training process.
     """
 
     # Step 1: Collecting Data
@@ -28,7 +29,6 @@ def run_offline() -> None:
     # Step 2: Data Cleaning & Preprocessing
     log.info("Data cleaning")
     cleaner = DataCleaner("pokemon")
-
     pokemon_df, items_df, berries_df, moves_df, trainers_data = cleaner.run(
         trainers_raw, items_raw, berries_raw, moves_raw
     )
@@ -36,18 +36,13 @@ def run_offline() -> None:
     # Step 3: EDA
     log.info("EDA")
     eda = PokemonExploratoryAnalyzer()
-    eda.plot_type_distribution(pokemon_df)
-    eda.plot_stat_correlations(pokemon_df)
-    eda.generate_description_wordcloud(items_df, "Items")
-    eda.generate_description_wordcloud(berries_df, "Berries")
-    eda.generate_description_wordcloud(moves_df, "Moves", "effect")
+    eda.generate_all_reports(pokemon_df, items_df, berries_df, moves_df, trainers_data)
 
     # Step 4: Feature Engineering
     log.info("Feature engineering")
     engineer = PokemonFeatureEngineer(moves_df, items_df, berries_df)
     move_vect, item_vect, berry_vect = engineer.build_text_features()
     types_encoded = engineer.encode_pokemon_types(pokemon_df)
-
     engineer.save_engineered_datasets(
         move_vect, item_vect, berry_vect, types_encoded, pokemon_df
     )
@@ -65,7 +60,6 @@ def run_offline() -> None:
     trainer = PokemonNNTrainer()
     X_train, X_val, y_train, y_val = trainer.load_and_preprocess_data()
     trainer.train(X_train, X_val, y_train, y_val, epochs=40, batch_size=128)
-    trainer.plot_learning_curves()
 
     log.info("Offline pipeline fully executed.")
 
