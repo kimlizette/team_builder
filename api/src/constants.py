@@ -5,7 +5,7 @@ BASE_COLS: list[str] = [
     "type2",
 ]
 
-STATS_COLS: list[str] = ["hp", "attack", "defense", "sp_attack", "sp_defense", "speed"]
+STATS_COLS: list[str] = ["hp", "attack", "defence", "sp_attack", "sp_defence", "speed"]
 
 SUFFIX_COLS: list[str] = [
     "moves",
@@ -424,7 +424,7 @@ EVOLUTION_MAP = {
     386: {"family_tree": 386, "evolution_level": 0, "fully_evolved": True},
 }
 
-GEN3_DEFENSE_CHART = {
+GEN3_DEFENCE_CHART = {
     "normal": {"fighting": 2.0, "ghost": 0.0},
     "fire": {
         "fire": 0.5,

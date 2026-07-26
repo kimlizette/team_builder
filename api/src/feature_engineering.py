@@ -166,9 +166,9 @@ class PokemonFeatureEngineer:
         moves = pokemon_df["moves"].apply(parse_and_sum_moves)
         moves = moves.reset_index(drop=True)
 
-        defense_cols = [col for col in pokemon_df.columns if col.startswith("defense_")]
+        defence_cols = [col for col in pokemon_df.columns if col.startswith("defence_")]
         attack_cols = [col for col in pokemon_df.columns if col.startswith("attack_")]
-        interactions = pokemon_df[defense_cols + attack_cols].reset_index(drop=True)
+        interactions = pokemon_df[defence_cols + attack_cols].reset_index(drop=True)
 
         master_df = pd.concat(
             [
@@ -188,23 +188,23 @@ def transform_dominant_features(
 ) -> np.ndarray:
     X_transformed = X.copy()
 
-    # Defense transformation
-    defense_cols = [col for col in bio_feature_cols if col.startswith("defense_")]
-    if defense_cols:
-        def_start_idx = bio_feature_cols.index(defense_cols[0])
-        def_end_idx = def_start_idx + len(defense_cols)
+    # Defence transformation
+    defence_cols = [col for col in bio_feature_cols if col.startswith("defence_")]
+    if defence_cols:
+        def_start_idx = bio_feature_cols.index(defence_cols[0])
+        def_end_idx = def_start_idx + len(defence_cols)
 
         for idx in range(def_start_idx, def_end_idx):
-            # Player 1 Defense
+            # Player 1 Defence
             col_data_p1 = X_transformed[:, idx]
-            safe_defense_p1 = np.where(col_data_p1 == 0.0, 0.25, col_data_p1)
-            X_transformed[:, idx] = 1.0 / safe_defense_p1
+            safe_defence_p1 = np.where(col_data_p1 == 0.0, 0.25, col_data_p1)
+            X_transformed[:, idx] = 1.0 / safe_defence_p1
 
-            # Player 2 Defense
+            # Player 2 Defence
             p2_idx = idx + player_1_block_length
             col_data_p2 = X_transformed[:, p2_idx]
-            safe_defense_p2 = np.where(col_data_p2 == 0.0, 0.25, col_data_p2)
-            X_transformed[:, p2_idx] = 1.0 / safe_defense_p2
+            safe_defence_p2 = np.where(col_data_p2 == 0.0, 0.25, col_data_p2)
+            X_transformed[:, p2_idx] = 1.0 / safe_defence_p2
 
     # Attack transformation
     attack_cols = [col for col in bio_feature_cols if col.startswith("attack_")]

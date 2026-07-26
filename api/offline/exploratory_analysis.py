@@ -203,19 +203,19 @@ class PokemonExploratoryAnalyzer:
     def plot_type_vulnerability_heatmap(self, pokemon_df: pd.DataFrame):
         log.debug("Generating Type Vulnerability Heatmap")
 
-        defense_cols = [col for col in pokemon_df.columns if col.startswith("defense_")]
-        if not defense_cols:
+        defence_cols = [col for col in pokemon_df.columns if col.startswith("defence_")]
+        if not defence_cols:
             log.warning(
-                "Defense multiplier columns missing. Skipping vulnerability heatmap."
+                "Defence multiplier columns missing. Skipping vulnerability heatmap."
             )
             return
 
         # Group by Primary Type and calculate the mean vulnerability
-        vuln_matrix = pokemon_df.groupby("type1")[defense_cols].mean()
+        vuln_matrix = pokemon_df.groupby("type1")[defence_cols].mean()
 
         # Clean up labels for readability
         vuln_matrix.columns = [
-            col.replace("defense_", "").capitalize() for col in vuln_matrix.columns
+            col.replace("defence_", "").capitalize() for col in vuln_matrix.columns
         ]
         vuln_matrix.index = vuln_matrix.index.str.capitalize()
 

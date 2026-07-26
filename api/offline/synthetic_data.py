@@ -81,7 +81,7 @@ class PokemonMatchupGenerator:
         for t in type_names:
             multiplier = 1.0
             for my_type, my_weight in p1_weighted.items():
-                base_mult = constants.GEN3_DEFENSE_CHART.get(my_type, {}).get(t, 1.0)
+                base_mult = constants.GEN3_DEFENCE_CHART.get(my_type, {}).get(t, 1.0)
                 adjusted_mult = max(0.0, 1.0 + (base_mult - 1.0) * my_weight)
                 multiplier *= adjusted_mult
 
@@ -101,26 +101,23 @@ class PokemonMatchupGenerator:
         master_df: pd.DataFrame = helper.csv_to_df(master_file)
         master_df.columns = master_df.columns.astype(str)
 
-        items_tfidf = helper.csv_to_df("items_vect")
         berries_tfidf = helper.csv_to_df("berries_vect")
-        moves_df = helper.csv_to_df("moves_clean")
-
-        items_tfidf.columns = range(items_tfidf.shape[1])
         berries_tfidf.columns = range(berries_tfidf.shape[1])
 
-        combined_assets = pd.concat([items_tfidf, berries_tfidf], axis=0)
-        combined_assets.index = (
-            combined_assets.index.astype(str).str.strip().str.lower()
+        moves_df = helper.csv_to_df("moves_clean")
+
+        berries_tfidf.index = (
+            berries_tfidf.index.astype(str).str.strip().str.lower()
         )
-        asset_values = combined_assets.select_dtypes(include=["number"]).values.astype(
+        asset_values = berries_tfidf.select_dtypes(include=["number"]).values.astype(
             float
         )
-
-        defense_cols = [col for col in master_df.columns if col.startswith("defense_")]
+        
+        defence_cols = [col for col in master_df.columns if col.startswith("defence_")]
         attack_cols = [col for col in master_df.columns if col.startswith("attack_")]
 
         bio_feature_cols = (
-            constants.STATS_COLS + constants.TYPE_COLS + defense_cols + attack_cols
+            constants.STATS_COLS + constants.TYPE_COLS + defence_cols + attack_cols
         )
         all_bios = master_df[bio_feature_cols].values.astype(float)
 
@@ -187,7 +184,7 @@ class PokemonMatchupGenerator:
         Returns:
             tuple: maximum offensive and highest defensive
         """
-        attack_modifier, defense_modifier = 1.0, 1.0
+        attack_modifier, defence_modifier = 1.0, 1.0
         available_move_types = self._get_pokemon_move_types(pid)
 
         # Fallback to inherent types if no moves available
@@ -205,16 +202,16 @@ class PokemonMatchupGenerator:
                 if atk_col in bio_col_pid_map:
                     atk_mods.append(p_bio[bio_col_pid_map[atk_col]])
 
-                def_col = f"defense_{m_type_name}"
+                def_col = f"defence_{m_type_name}"
                 if def_col in bio_col_pid_map:
                     def_mods.append(opp_bio[bio_col_pid_map[def_col]])
 
             if atk_mods:
                 attack_modifier = max(atk_mods)
             if def_mods:
-                defense_modifier = max(def_mods)
+                defence_modifier = max(def_mods)
 
-        return attack_modifier, defense_modifier
+        return attack_modifier, defence_modifier
 
     def generate_dataset(
         self,
@@ -260,15 +257,15 @@ class PokemonMatchupGenerator:
             pid1, pid2 = np.random.randint(0, num_pokemon, size=2)
             p1_bio, p2_bio = all_bios[pid1], all_bios[pid2]
 
-            # Assign random assets (30% chance for empty zeros)
+            # Assign random assets (70% chance for empty zeros)
             p1_asset = (
                 asset_values[np.random.randint(0, num_assets)]
-                if np.random.rand() < 0.7
+                if np.random.rand() < 0.3
                 else np.zeros(asset_feature_length)
             )
             p2_asset = (
                 asset_values[np.random.randint(0, num_assets)]
-                if np.random.rand() < 0.7
+                if np.random.rand() < 0.3
                 else np.zeros(asset_feature_length)
             )
 

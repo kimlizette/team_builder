@@ -283,7 +283,7 @@ class AssetCleaner:
             r"(?:may\s+)?confuse\s+opponent": "inflicts confusion",
             r"paralysis opponent": "inflicts paralysis",
             r"special attack": "sp_atk",
-            r"special defense": "sp_def",
+            r"special defence": "sp_def",
             r"\blowers?\s+users?\b": "lowers users stat",
             r"\blowers?\s+opponents?\b": "lowers opponents",
             r"\braises?\b": "raises",
@@ -341,8 +341,8 @@ class PokemonCleaner:
             Returns:
                 pd.DataFrame: dataframe with ordered columns
             """
-            defense_cols = sorted(
-                [col for col in df.columns if col.startswith("defense_")]
+            defence_cols = sorted(
+                [col for col in df.columns if col.startswith("defence_")]
             )
             attack_cols = sorted(
                 [col for col in df.columns if col.startswith("attack_")]
@@ -351,7 +351,7 @@ class PokemonCleaner:
             new_order = (
                 constants.BASE_COLS
                 + constants.STATS_COLS
-                + defense_cols
+                + defence_cols
                 + attack_cols
                 + constants.SUFFIX_COLS
             )
@@ -382,11 +382,11 @@ class PokemonCleaner:
         pokemon_df = pokemon_df.rename(columns={"pokedex_number": "pid"})
         pokemon_df = pokemon_df.rename(
             columns=lambda x: (
-                x.replace("against_", "defense_") if "against_" in x else x
+                x.replace("against_", "defence_") if "against_" in x else x
             )
         )
-        pokemon_df = pokemon_df.rename(columns={"defense_fight": "defense_fighting"})
-        pokemon_df = pokemon_df.drop(columns=["defense_fairy"])
+        pokemon_df = pokemon_df.rename(columns={"defence_fight": "defence_fighting"})
+        pokemon_df = pokemon_df.drop(columns=["defence_fairy"])
 
         pokemon_df = pokemon_df[
             (pokemon_df["generation"] == 3)
@@ -440,7 +440,7 @@ class PokemonCleaner:
 
     def _interaction_columns(self, pokemon_df: pd.DataFrame) -> pd.DataFrame:
         """
-        Defense columns are updated for the Pokemon where Type 2 was removed.
+        Defence columns are updated for the Pokemon where Type 2 was removed.
         Attack columns are created.
 
 
@@ -448,21 +448,21 @@ class PokemonCleaner:
             pokemon_df (pd.DataFrame): DataFrame containing Pokémon data
 
         Returns:
-            pd.DataFrame: Pokemon DataFrame with renamed defense columns
+            pd.DataFrame: Pokemon DataFrame with renamed defence columns
         """
         all_types = constants.TYPE_COLS
 
-        # Defense columns update
+        # Defence columns update
         target_ids = [27, 28, 37, 38, 39, 40, 174, 183, 184, 280, 281, 282, 298, 303]
         for atk_type in all_types:
-            def_col = f"defense_{atk_type}"
+            def_col = f"defence_{atk_type}"
 
             if def_col in pokemon_df.columns:
                 pokemon_df.loc[pokemon_df["pid"].isin(target_ids), def_col] = (
                     pokemon_df.loc[pokemon_df["pid"].isin(target_ids), "type1"]
                     .str.lower()
                     .map(
-                        lambda def_type: constants.GEN3_DEFENSE_CHART.get(
+                        lambda def_type: constants.GEN3_DEFENCE_CHART.get(
                             def_type, {}
                         ).get(atk_type, 1.0)
                     )

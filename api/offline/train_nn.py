@@ -67,7 +67,7 @@ class PokemonNNTrainer:
         pkmn_block = (
             ["stat_"] * 6
             + ["type_"] * self.num_types
-            + ["defense_"] * self.num_types
+            + ["defence_"] * self.num_types
             + ["attack_"] * self.num_types
         )
 

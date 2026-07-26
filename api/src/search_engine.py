@@ -52,7 +52,7 @@ class PokemonGeneticOptimizer:
         for t in type_names:
             multiplier = 1.0
             for my_type, my_weight in p1_weighted.items():
-                base_mult = constants.GEN3_DEFENSE_CHART.get(my_type, {}).get(t, 1.0)
+                base_mult = constants.GEN3_DEFENCE_CHART.get(my_type, {}).get(t, 1.0)
                 adjusted_mult = max(0.0, 1.0 + (base_mult - 1.0) * my_weight)
                 multiplier *= adjusted_mult
             defensive_v.append(np.log2(multiplier + 1e-9))
@@ -82,15 +82,15 @@ class PokemonGeneticOptimizer:
             return []
 
         # Feature groupings
-        defense_cols = [
-            col for col in self.master_df.columns if col.startswith("defense_")
+        defence_cols = [
+            col for col in self.master_df.columns if col.startswith("defence_")
         ]
         attack_cols = [
             col for col in self.master_df.columns if col.startswith("attack_")
         ]
 
         bio_feature_cols = (
-            constants.STATS_COLS + constants.TYPE_COLS + defense_cols + attack_cols
+            constants.STATS_COLS + constants.TYPE_COLS + defence_cols + attack_cols
         )
 
         num_asset_features = self.assets_df.shape[1]
@@ -406,7 +406,7 @@ class PokemonGeneticOptimizer:
                     for e_attack_type in enemy_types_map[int(e_id)]:
                         current_incoming = 1.0
                         for my_type in my_defensive_types_map[int(my_id)]:
-                            eff = constants.GEN3_DEFENSE_CHART.get(my_type, {}).get(
+                            eff = constants.GEN3_DEFENCE_CHART.get(my_type, {}).get(
                                 e_attack_type, 1.0
                             )
                             current_incoming *= eff
@@ -541,7 +541,7 @@ class PokemonGeneticOptimizer:
         for pid in team_pids:
             row = master_df.loc[pid]
 
-            if row.get("hp", 0) + row.get("defense", 0) > 200:
+            if row.get("hp", 0) + row.get("defence", 0) > 200:
                 assigned_items[pid] = (
                     "Leftovers" if int(pid) % 2 == 0 else "Sitrus Berry"
                 )
