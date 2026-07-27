@@ -346,7 +346,6 @@ def run_team_generation_pipeline(
     top_teams = optimizer.run_genetic_algorithm(
         available_pool=available_pool_ids,
         enemy_team=enemy_team,
-        available_items=available_items,
         starter_id=starter_id,
     )
 
@@ -367,7 +366,7 @@ def run_team_generation_pipeline(
     rec_berries = []
 
     if best_team and enemy_team:
-        my_team_pids = [int(p[0]) for p in best_team]
+        my_team_pids = [int(p) for p in best_team]
 
         ace_pid, ace_item = enemy_team[-1]
 
@@ -396,7 +395,7 @@ def run_team_generation_pipeline(
 
     for idx, team_ids in enumerate(top_teams):
         team_members = []
-        for pid, _ in team_ids:
+        for pid in team_ids:
             pid_int = int(pid)
             meta = indexed_lookup.loc[pid_int]
             if isinstance(meta, pd.DataFrame):

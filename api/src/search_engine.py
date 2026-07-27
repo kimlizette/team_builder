@@ -26,6 +26,10 @@ class PokemonGeneticOptimizer:
         )
         self.assets_df = combined_assets_df.copy()
         self.assets_df.index = self.assets_df.index.astype(str).str.strip().str.lower()
+
+        self.num_padding_features = combined_assets_df.shape[1]
+        self.zero_padding = np.zeros(self.num_padding_features)
+
         self._matchup_cache = {}
 
     def _get_interaction_vector(self, p1_types_bin, p2_types_bin):
@@ -45,7 +49,7 @@ class PokemonGeneticOptimizer:
                 base_mult = constants.GEN3_ATTACK_CHART.get(t, {}).get(e_type, 1.0)
                 adjusted_mult = max(0.0, 1.0 + (base_mult - 1.0) * e_weight)
                 multiplier *= adjusted_mult
-            offensive_v.append(np.log2(multiplier + 1e-9))
+            offensive_v.append(multiplier)
 
         # Defensive Vector
         defensive_v = []
@@ -55,20 +59,19 @@ class PokemonGeneticOptimizer:
                 base_mult = constants.GEN3_DEFENCE_CHART.get(my_type, {}).get(t, 1.0)
                 adjusted_mult = max(0.0, 1.0 + (base_mult - 1.0) * my_weight)
                 multiplier *= adjusted_mult
-            defensive_v.append(np.log2(multiplier + 1e-9))
+            defensive_v.append(multiplier)
 
         return np.concatenate([offensive_v, defensive_v])
 
     def run_genetic_algorithm(
         self,
         available_pool: list[int],
-        enemy_team: list[tuple[int, str]],
-        available_items: list[str],
+        enemy_team: list[int],
         starter_id: int,
         level_cap: int = 15,
         generations: int = 40,
         pop_size: int = 50,
-    ) -> list[list[tuple[int, str]]]:
+    ) -> list[list[int]]:
         valid_pool = [pid for pid in available_pool if pid in self.master_df.index]
 
         valid_enemy_team = [
@@ -93,11 +96,9 @@ class PokemonGeneticOptimizer:
             constants.STATS_COLS + constants.TYPE_COLS + defence_cols + attack_cols
         )
 
-        num_asset_features = self.assets_df.shape[1]
-        zero_asset = np.zeros(num_asset_features)
-
         enemy_types_map = {}
-        for enemy_id, _ in valid_enemy_team:
+        for enemy in enemy_team:
+            enemy_id = enemy[0] if isinstance(enemy, tuple) else enemy
             enemy_types_map[int(enemy_id)] = [
                 t_col.replace("type_", "").lower()
                 for t_col in constants.TYPE_COLS
@@ -106,7 +107,7 @@ class PokemonGeneticOptimizer:
 
         # Dynamic opponent type detector
         all_enemy_types = []
-        for enemy_id, _ in valid_enemy_team:
+        for enemy_id, enemy_item in valid_enemy_team:
             all_enemy_types.extend(enemy_types_map[int(enemy_id)])
 
         type_counts = Counter(all_enemy_types)
@@ -141,14 +142,13 @@ class PokemonGeneticOptimizer:
             for my_id in valid_pool
         }
         enemy_bios = {
-            enemy_id: self.master_df.loc[[enemy_id], bio_feature_cols]
+            int(enemy_id): self.master_df.loc[[int(enemy_id)], bio_feature_cols]
             .values[0]
             .astype(float)
-            for enemy_id, _ in valid_enemy_team
+            for enemy_id, enemy_item in valid_enemy_team
         }
-
-        asset_vectors = {"none": zero_asset}
-        for item in set(available_items + [item for _, item in valid_enemy_team]):
+        asset_vectors = {"none": self.zero_padding}
+        for _, item in valid_enemy_team:
             item_key = str(item).strip().lower() if item else "none"
             if item_key not in asset_vectors:
                 if item_key in self.assets_df.index:
@@ -159,60 +159,48 @@ class PokemonGeneticOptimizer:
                         else val.astype(float)
                     )
                 else:
-                    asset_vectors[item_key] = zero_asset
+                    asset_vectors[item_key] = self.zero_padding
 
         # Batch predict
         missing_matchup_rows = []
         missing_matchup_keys = []
 
         for my_id in valid_pool:
-            for my_item in available_items:
-                for enemy_id, enemy_item in valid_enemy_team:
-                    cache_key = (
-                        int(my_id),
-                        str(my_item),
-                        int(enemy_id),
-                        str(enemy_item),
-                    )
-                    if cache_key in self._matchup_cache:
-                        continue
+            for enemy_id, enemy_item in valid_enemy_team:
+                cache_key = (int(my_id), int(enemy_id), str(enemy_item))
 
-                    my_bio = player_bios[my_id]
-                    enemy_bio = enemy_bios[enemy_id]
+                if cache_key in self._matchup_cache:
+                    continue
 
-                    my_bio_clean = my_bio
-                    my_asset = asset_vectors[
-                        str(my_item).strip().lower() if my_item else "none"
-                    ]
+                my_bio_clean = player_bios[my_id]
+                enemy_bio_clean = enemy_bios[enemy_id]
+                enemy_asset = asset_vectors[
+                    str(enemy_item).strip().lower() if enemy_item else "none"
+                ]
 
-                    enemy_bio_clean = enemy_bio
-                    enemy_asset = asset_vectors[
-                        str(enemy_item).strip().lower() if enemy_item else "none"
-                    ]
+                row = np.concatenate(
+                    [my_bio_clean, self.zero_padding, enemy_bio_clean, enemy_asset]
+                )
+                row_matrix = np.array([row])
 
-                    row = np.concatenate(
-                        [my_bio_clean, my_asset, enemy_bio_clean, enemy_asset]
-                    )
-                    row_matrix = np.array([row])
+                player_1_block_length = len(my_bio_clean) + len(self.zero_padding)
+                row_matrix = transform_dominant_features(
+                    row_matrix,
+                    bio_feature_cols=bio_feature_cols,
+                    player_1_block_length=player_1_block_length,
+                )
 
-                    player_1_block_length = len(my_bio_clean) + len(my_asset)
-                    row_matrix = transform_dominant_features(
-                        row_matrix,
-                        bio_feature_cols=bio_feature_cols,
-                        player_1_block_length=player_1_block_length,
-                    )
+                num_types = len(constants.TYPE_COLS)
+                p1_types_bin = my_bio_clean[6 : 6 + num_types]
+                p2_types_bin = enemy_bio_clean[6 : 6 + num_types]
 
-                    num_types = len(constants.TYPE_COLS)
-                    p1_types_bin = my_bio_clean[6 : 6 + num_types]
-                    p2_types_bin = enemy_bio_clean[6 : 6 + num_types]
+                interaction_vec = self._get_interaction_vector(
+                    p1_types_bin, p2_types_bin
+                )
+                final_row = np.concatenate([row_matrix[0], interaction_vec])
 
-                    interaction_vec = self._get_interaction_vector(
-                        p1_types_bin, p2_types_bin
-                    )
-                    final_row = np.concatenate([row_matrix[0], interaction_vec])
-
-                    missing_matchup_rows.append(final_row)
-                    missing_matchup_keys.append(cache_key)
+                missing_matchup_rows.append(final_row)
+                missing_matchup_keys.append(cache_key)
 
         if missing_matchup_rows:
             X_all = np.array(missing_matchup_rows)
@@ -253,36 +241,30 @@ class PokemonGeneticOptimizer:
 
         # GA evolution loop
         def generate_unique_team():
-            team = []
             pids = np.random.choice(valid_pool, 6, replace=(len(valid_pool) < 6))
-            for pid in pids:
-                item = str(np.random.choice(available_items))
-                team.append((int(pid), item))
-            return team
+            return [int(pid) for pid in pids]
 
         population = [generate_unique_team() for _ in range(pop_size)]
 
         def calculate_fitness(team):
-            team_fitness = 0.0
+            team_fitness: int = 0
 
             # Reward having the starter, but allow it to be dropped if it's a massive liability
-            team_pids = {p[0] for p in team}
+            team_pids = set(team)
             if starter_id in team_pids:
-                team_fitness += 100.0
+                team_fitness += 100
 
-            pokemon_usefulness = {p[0]: False for p in team}
+            pokemon_usefulness = {p: False for p in team}
             team_has_counter_for_all = True
 
-            bsts = [self.master_df.loc[int(p[0]), "bst"] for p in team]
+            bsts = [self.master_df.loc[int(p), "bst"] for p in team]
             # A team must have at least 2 "Core" Pokemon (BST > 450)
             cores = sum(1 for bst in bsts if bst > 450)
             if cores < 2:
-                team_fitness -= 500.0
+                team_fitness -= 500
 
-            team_unique_ids = {p[0] for p in team}
-            required_size = min(6, len(valid_pool))
-            if len(team_unique_ids) < required_size:
-                return -99999.0  # Instantly disqualify duplicate structures
+            if len(team_pids) < min(6, len(valid_pool)):
+                return -99999  # Instantly disqualify duplicate structures
 
             # Job quota
             if is_themed_battle:
@@ -290,7 +272,7 @@ class PokemonGeneticOptimizer:
                 secondary_counters = 0
                 counter_attack_types = set()
 
-                for my_id, _ in team:
+                for my_id in team:
                     my_id_int = int(my_id)
                     hits_primary = False
                     hits_secondary = False
@@ -301,7 +283,7 @@ class PokemonGeneticOptimizer:
                             and constants.GEN3_ATTACK_CHART.get(attack_type, {}).get(
                                 dominant_type, 1.0
                             )
-                            >= 2.0
+                            >= 2
                         ):
                             hits_primary = True
                             counter_attack_types.add(attack_type)
@@ -310,7 +292,7 @@ class PokemonGeneticOptimizer:
                             and constants.GEN3_ATTACK_CHART.get(attack_type, {}).get(
                                 secondary_type, 1.0
                             )
-                            >= 2.0
+                            >= 2
                         ):
                             hits_secondary = True
 
@@ -321,16 +303,16 @@ class PokemonGeneticOptimizer:
 
                 # Enforce Quota: Require 2-3 Primary Counters and 1-2 Secondary Counters
                 if primary_counters < 2:
-                    team_fitness -= 300.0
+                    team_fitness -= 300
                 elif primary_counters > 4:
-                    team_fitness -= 150.0
+                    team_fitness -= 150
 
                 if secondary_type and secondary_counters < 1:
-                    team_fitness -= 200.0
+                    team_fitness -= 200
 
                 # Diversity bonus for attacking the main threat from multiple angles
                 if len(counter_attack_types) > 1:
-                    team_fitness += len(counter_attack_types) * 50.0
+                    team_fitness += len(counter_attack_types) * 50
             else:
                 # Rainbow team
                 pass
@@ -340,37 +322,35 @@ class PokemonGeneticOptimizer:
                 e_types = enemy_types_map[int(enemy_id)]
 
                 # Find the best offensive multiplier this team has for this specific enemy
-                for my_id, my_item in team:
+                for my_id in team:
                     row = self.master_df.loc[int(my_id)]
                     score, tip = self._matchup_cache[
-                        (int(my_id), str(my_item), enemy_id, enemy_item)
-                    ]
-                    # Multiplies NN Regression result
-                    team_fitness += score * 15.0
+                        (int(my_id), int(enemy_id), str(enemy_item))
+                    ]  # Multiplies NN Regression result
+                    team_fitness += score * 15
 
                     # Penalty for not being fully evolved
                     if row.get("fully_evolved", 1) == 0:
-                        team_fitness -= 200.0
+                        team_fitness -= 200
                     # Penalty for level cap violation
                     if row.get("evolution_level", 0) > level_cap:
-                        team_fitness -= 100.0
+                        team_fitness -= 100
 
                     my_id_int = int(my_id)
                     stats = self.master_df.loc[my_id_int, constants.STATS_COLS]
                     if stats.sum() < 300:
-                        team_fitness -= 50.0
+                        team_fitness -= 50
 
                     max_offense = max(stats.iloc[1], stats.iloc[3])
-
                     # Require 75 offense for late game, but only 45 for early game (Level <= 30)
                     min_offense_needed = 75 if level_cap > 30 else 45
 
                     if max_offense < min_offense_needed:
                         # Exempt the starter from being penalized for low base stats
                         if my_id_int != starter_id:
-                            team_fitness -= 300.0
+                            team_fitness -= 300
                     elif max_offense > 100:
-                        team_fitness += 20.0
+                        team_fitness += 20
 
                     for attack_type in my_attack_types_map[my_id_int]:
                         effectiveness = 1.0
@@ -389,23 +369,23 @@ class PokemonGeneticOptimizer:
 
                 # Reward: Massive bonus for 4x or 2x effectiveness
                 if enemy_max_counter >= 4.0:
-                    team_fitness += 50.0
+                    team_fitness += 50
                 elif enemy_max_counter >= 2.0:
-                    team_fitness += 25.0
+                    team_fitness += 25
                 else:
                     # No super effective move found!
                     team_has_counter_for_all = False
 
             # If this team cannot hit at least one enemy Pokemon for super effective damage
             if not team_has_counter_for_all:
-                team_fitness -= 100.0
+                team_fitness -= 100
 
-            for my_id, my_item in team:
+            for my_id in team:
                 worst_incoming = 1.0
-                for e_id, _ in valid_enemy_team:
-                    for e_attack_type in enemy_types_map[int(e_id)]:
+                for e_id in valid_enemy_team:
+                    for e_attack_type in enemy_types_map[int(e_id[0])]:
                         current_incoming = 1.0
-                        for my_type in my_defensive_types_map[int(my_id)]:
+                        for my_type in my_defensive_types_map[(my_id)]:
                             eff = constants.GEN3_DEFENCE_CHART.get(my_type, {}).get(
                                 e_attack_type, 1.0
                             )
@@ -415,9 +395,9 @@ class PokemonGeneticOptimizer:
                             worst_incoming = current_incoming
                 # Penalize for weaknesses: 4x is a disaster, 2x is bad
                 if worst_incoming >= 4.0:
-                    team_fitness -= 400.0
+                    team_fitness -= 400
                 elif worst_incoming >= 2.0:
-                    team_fitness -= 10.0
+                    team_fitness -= 10
 
             return team_fitness
 
@@ -425,10 +405,8 @@ class PokemonGeneticOptimizer:
             range(generations), desc="Evolving Optimal Counter-Teams", unit="gen"
         ):
             scores = [calculate_fitness(team) for team in population]
-
             ranked_indices = np.argsort(scores)[::-1]
             population = [population[i] for i in ranked_indices]
-
             next_gen = population[: max(2, int(pop_size * 0.2))]
 
             while len(next_gen) < pop_size:
@@ -437,34 +415,28 @@ class PokemonGeneticOptimizer:
                 # Crossover logic
                 child = p1[:3] + p2[3:]
 
-                child_pids = [p[0] for p in child]
-                if len(set(child_pids)) < 6:
+                if len(set(child)) < 6:
                     # Clean out duplicates and replace randomly from valid pool
                     unique_child = []
                     seen = set()
-                    for pid, item in child:
+                    for pid in child:
                         if pid not in seen:
-                            unique_child.append((pid, item))
+                            unique_child.append(pid)
                             seen.add(pid)
                     while len(unique_child) < 6:
                         rand_pid = int(np.random.choice(valid_pool))
                         if rand_pid not in seen:
-                            unique_child.append(
-                                (rand_pid, str(np.random.choice(available_items)))
-                            )
+                            unique_child.append(rand_pid)
                             seen.add(rand_pid)
                     child = unique_child
 
                 if np.random.rand() < 0.1:  # Mutate Species safely
                     mut_idx = np.random.choice(range(6))
-                    current_pids = {p[0] for i, p in enumerate(child) if i != mut_idx}
+                    current_pids = {p for i, p in enumerate(child) if i != mut_idx}
                     while True:
                         rand_pid = int(np.random.choice(valid_pool))
                         if rand_pid not in current_pids:
-                            child[mut_idx] = (
-                                rand_pid,
-                                str(np.random.choice(available_items)),
-                            )
+                            child[mut_idx] = rand_pid
                             break
 
                 next_gen.append(child)
@@ -477,26 +449,24 @@ class PokemonGeneticOptimizer:
         for team, score in sorted(
             final_scores.items(), key=lambda x: x[1], reverse=True
         ):
-            species_signature = tuple(sorted([p[0] for p in team]))
+            species_signature = tuple(sorted(team))
             if species_signature not in unique_species_teams:
                 unique_species_teams[species_signature] = list(team)
             if len(unique_species_teams) == 3:
                 break
 
         # Identify the Gym Leader's lead Pokemon
-        enemy_lead_id, enemy_lead_item = valid_enemy_team[0]
-        enemy_lead_types = enemy_types_map[int(enemy_lead_id)]
+        enemy_lead_id = valid_enemy_team[0]
+        enemy_lead_types = enemy_types_map[int(enemy_lead_id[0])]
 
         optimized_lead_teams = []
         for team in unique_species_teams.values():
 
-            def sort_key(pkmn):
-                my_id_int = int(pkmn[0])
-                my_item_str = str(pkmn[1])
-
+            def sort_key(pkmn_id):
+                my_id_int = int(pkmn_id)
                 # 1. Base Neural Network Score
                 nn_score = self._matchup_cache.get(
-                    (my_id_int, my_item_str, enemy_lead_id, enemy_lead_item), (0.0, 0)
+                    (my_id_int, enemy_lead_id), (0.0, 0)
                 )[0]
 
                 # 2. Tie-Breaker: Type Advantage (Checks if this Pokemon has a super-effective type)
@@ -642,10 +612,10 @@ class PokemonGeneticOptimizer:
 
     def generate_dynamic_battle_tips(
         self,
-        recommended_team: list[tuple[int, str]],
-        enemy_team: list[tuple[int, str]],
+        recommended_team: list[int],
+        enemy_team: list[int],
         enemy_leader_name: str,
-        level_cap=int,
+        level_cap: int,
     ) -> list[str]:
 
         leader_title = enemy_leader_name.title()
@@ -653,7 +623,7 @@ class PokemonGeneticOptimizer:
         # Team Names and types
         team_names = []
         top_player_types = set()
-        for idx, (my_id, _) in enumerate(recommended_team):
+        for idx, my_id in enumerate(recommended_team):
             my_id_int = int(my_id)
             name_lookup = self.master_df.loc[my_id_int, "name"]
             team_names.append(str(name_lookup).capitalize())
@@ -668,7 +638,9 @@ class PokemonGeneticOptimizer:
 
         # Enemy Gym Type
         all_enemy_types = []
-        for enemy_id, _ in enemy_team:
+        for enemy in enemy_team:
+            enemy_id = enemy[0] if isinstance(enemy, tuple) else enemy
+
             types = [
                 t_col.replace("type_", "").lower()
                 for t_col in constants.TYPE_COLS
@@ -681,13 +653,20 @@ class PokemonGeneticOptimizer:
             type_counts.most_common(1)[0][0].title() if type_counts else "Mixed"
         )
 
-        # Predict Lead Win Percentage
-        lead_key = (
-            int(recommended_team[0][0]),
-            str(recommended_team[0][1]),
-            int(enemy_team[0][0]),
-            str(enemy_team[0][1]),
-        )
+        enemy_lead = enemy_team[0]
+        if isinstance(enemy_lead, tuple):
+            enemy_lead_id = enemy_lead[0]
+            enemy_lead_item = (
+                str(enemy_lead[1]).strip().lower()
+                if len(enemy_lead) > 1 and enemy_lead[1]
+                else "none"
+            )
+        else:
+            enemy_lead_id = enemy_lead
+            enemy_lead_item = "none"
+
+        lead_key = (int(recommended_team[0]), int(enemy_lead_id), enemy_lead_item)
+
         predicted_win_percentage = round(
             self._matchup_cache.get(lead_key, (0.0, 0))[0] * 100, 1
         )
