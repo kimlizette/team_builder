@@ -146,7 +146,7 @@ class PokemonNNTrainer:
         advantage_output = Dense(1, activation="sigmoid", name="advantage_output")(
             shared
         )
-        tip_output = Dense(4, activation="softmax", name="tip_output")(shared)
+        tip_output = Dense(3, activation="softmax", name="tip_output")(shared)
 
         model = Model(
             inputs=[stat_input, math_input], outputs=[advantage_output, tip_output]

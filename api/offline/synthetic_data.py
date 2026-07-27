@@ -41,12 +41,11 @@ class PokemonMatchupGenerator:
         self, p1_types_bin: np.ndarray, p2_types_bin: np.ndarray
     ) -> np.ndarray:
         """
-        Calculates the logarithmic type interaction vector between two Pokémon.
 
         Evaluates how P1 and P2 specific types interact offensively and defensively
         against all possible types in the game. It uses Gen 3 mechanics to calculate
-        damage multipliers, scales them using log2 to normalise extreme variance,
-        and concatenates them into a single continuous feature array for the NN.
+        damage multipliers and concatenates them into a single continuous feature
+        array for the NN.
 
         Args:
             p1_types_bin (np.ndarray): array representing the weighting of P1 types.
@@ -74,7 +73,7 @@ class PokemonMatchupGenerator:
                 adjusted_mult = max(0.0, 1.0 + (base_mult - 1.0) * e_weight)
                 multiplier *= adjusted_mult
 
-            offensive_v.append(np.log2(multiplier + 1e-9))
+            offensive_v.append(multiplier)
 
         # Defensive Vector
         defensive_v = []
@@ -85,7 +84,7 @@ class PokemonMatchupGenerator:
                 adjusted_mult = max(0.0, 1.0 + (base_mult - 1.0) * my_weight)
                 multiplier *= adjusted_mult
 
-            defensive_v.append(np.log2(multiplier + 1e-9))
+            defensive_v.append(multiplier)
         return np.concatenate([offensive_v, defensive_v])
 
     def _prepare_feature_matrices(self, master_file: str) -> tuple:
@@ -106,13 +105,11 @@ class PokemonMatchupGenerator:
 
         moves_df = helper.csv_to_df("moves_clean")
 
-        berries_tfidf.index = (
-            berries_tfidf.index.astype(str).str.strip().str.lower()
-        )
+        berries_tfidf.index = berries_tfidf.index.astype(str).str.strip().str.lower()
         asset_values = berries_tfidf.select_dtypes(include=["number"]).values.astype(
             float
         )
-        
+
         defence_cols = [col for col in master_df.columns if col.startswith("defence_")]
         attack_cols = [col for col in master_df.columns if col.startswith("attack_")]
 
@@ -284,14 +281,14 @@ class PokemonMatchupGenerator:
             p1_total_power = (p1_atk_mod * 2.5) - (p1_def_mod * 0.8)
             p2_total_power = (p2_atk_mod * 2.5) - (p2_def_mod * 0.8)
 
-            y_advantage = 1 / (1 + np.exp(-((p1_total_power - p2_total_power) * 2.5)))
+            y_advantage = 1 / (1 + np.exp(-((p1_total_power - p2_total_power) * 1)))
 
             # Evaluate Tip Classification Target
             tip_scenario_class = 0
             if p1_atk_mod <= 1.0 and p1_def_mod > 1.0:
-                tip_scenario_class = 2  # Walled & Vulnerable
+                tip_scenario_class = 1  # Walled & Vulnerable (Changed from 2)
             elif p1_atk_mod > 1.5:
-                tip_scenario_class = 3  # Offensive Sweeper
+                tip_scenario_class = 2
 
             # Assemble and Append
             X_data.append(
