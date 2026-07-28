@@ -667,20 +667,28 @@ class PokemonGeneticOptimizer:
 
         lead_key = (int(recommended_team[0]), int(enemy_lead_id), enemy_lead_item)
 
-        predicted_win_percentage = round(
-            self._matchup_cache.get(lead_key, (0.0, 0))[0] * 100, 1
-        )
+        matchup_data = self._matchup_cache.get(lead_key, (0.0, 0))
+        predicted_win_percentage = round(matchup_data[0] * 100, 1)
+        tip_class_id = matchup_data[1]
+
+        tactical_mapping = {
+            0: "Standard Matchup (Balanced Player 1 and Player 2 biometrics with neutral type interactions)",
+            1: "Walled & Vulnerable (Disadvantageous type interactions and inferior Player 1 biometrics compared to Player 2)",
+            2: "Offensive Sweeper (Favorable type interactions and superior Player 1 offensive biometrics against Player 2)"
+        }
+        predicted_tactics = tactical_mapping.get(tip_class_id, "Standard Engagement")
 
         # Prompt
         system_instructions = """You are a Natural Language Generation (NLG) module for a Pokemon AI pipeline.
         Your only job is to translate the provided simulation metrics into exactly THREE concise battle tips.
         Do NOT invent typings, moves, or lore. Use ONLY the data provided.
+        Contextual Rule: 'Player 1' always refers to the user's Pokémon, and 'Player 2' always refers to the enemy Gym Leader's Pokémon.
 
         STRICT FORMATTING RULES:
         - Output exactly three bullet points.
         - DO NOT include introductory text (e.g., "Here are your tips:"). Start immediately with the first bullet.
         - Bullet 1: Recommend deploying the lead Pokemon to counter the Gym's theme using their specific typings.
-        - Bullet 2: State the Neural Network's lead advantage percentage and what it means for early-game momentum.
+        - Bullet 2: State the Neural Network's lead advantage percentage AND strictly incorporate the 'Tactical Class' to explain HOW the player should manage biometrics and type interactions.
         - Bullet 3: Explicitly state the target Level Cap and recommend pacing the team to match it.
 
         YOUR TURN:"""
@@ -692,6 +700,7 @@ class PokemonGeneticOptimizer:
         - Top Player Pokemon: {team_names[0]} and {team_names[1]}
         - Player Innate Typings: {player_types_str}
         - Simulated Lead Win Advantage: {predicted_win_percentage}%
+        - Tactical Class: {predicted_tactics}
         - Target Level Cap: {level_cap}
         """
 
@@ -718,6 +727,6 @@ class PokemonGeneticOptimizer:
             log.error(f"Local AI inference failed: {e}")
             return [
                 f"Deploy {team_names[0]} to counter {leader_title}'s {dominant_type} types.",
-                f"The network predicts a {predicted_win_percentage}% lead advantage.",
+                f"The network predicts a {predicted_win_percentage}% advantage. Suggested Tactic: {predicted_tactics}.",
                 f"Ensure your team is trained to at least Level {level_cap}.",
             ]
