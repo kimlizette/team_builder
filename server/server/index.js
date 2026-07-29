@@ -24,6 +24,10 @@ const hoennDexData = JSON.parse(
   fs.readFileSync(path.join(__dirname, 'hoenn_dex.json'), 'utf8')
 );
 
+function capitalizeFirstLetter(string) {
+  return string.charAt(0).toUpperCase() + string.slice(1)
+}
+
 // Endpoint to get encounter data
 app.get('/api/encounters', (req, res) => {
   const encounters = Object.keys(encounterData);
@@ -51,10 +55,10 @@ app.get('/api/pokemon', (req, res) => {
         
         // Column indices from pokemon_clean.csv:
         // 0: pokedex_number, 1: name, 2: type1, 3: type2
-        const pokedexNumber = row[0];
-        const name = row[1];
-        const type1 = row[2];
-        const type2 = row[3];
+        const pokedexNumber = row[1];
+        const name = row[2];
+        const type1 = row[3];
+        const type2 = row[4];
         
         if (pokedexNumber && name && hoennDexIds.includes(parseInt(pokedexNumber))) {
           const id = parseInt(pokedexNumber);
@@ -68,9 +72,9 @@ app.get('/api/pokemon', (req, res) => {
             
             pokemonMap.set(id, {
               id: pokedexNumber,
-              text: `#${pokedexNumber} - ${name}`,
+              text: `#${pokedexNumber} - ${capitalizeFirstLetter(name)}`,
               pokedex_id: pokedexNumber,
-              name: name,
+              name: capitalizeFirstLetter(name),
               type: types
             });
           }
