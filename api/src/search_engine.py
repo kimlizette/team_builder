@@ -725,9 +725,9 @@ class PokemonGeneticOptimizer:
         tip_class_id = matchup_data[1]
 
         tactical_mapping = {
-            0: "Standard Matchup (Balanced Player 1 and Player 2 biometrics with neutral type interactions)",
-            1: "Walled & Vulnerable (Disadvantageous type interactions and inferior Player 1 biometrics compared to Player 2)",
-            2: "Offensive Sweeper (Favorable type interactions and superior Player 1 offensive biometrics against Player 2)",
+            0: "Even Matchup: Player 1 and Player 2 biometrics are closely matched, and scaled type interactions provide no major advantage to either side.",
+            1: "Walled & Vulnerable: Player 1 biometrics are too weak to overcome Player 2, a state severely compounded by disadvantageous scaled type interactions.",
+            2: "Offensive Advantage: Dominant Player 1 biometrics and highly favorable scaled type interactions allow for a decisive sweep against Player 2.",
         }
         predicted_tactics = tactical_mapping.get(tip_class_id, "Standard Engagement")
 

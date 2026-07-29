@@ -277,16 +277,45 @@ class PokemonMatchupGenerator:
                 pid2, p2_bio, p1_bio, p2_types, bio_col_idx_map
             )
 
+            # Isolate the type interactions for evaluation
+            offensive_interactions = type_interaction_vector[:num_types]
+            defensive_interactions = type_interaction_vector[num_types:]
+
+            p1_active_multipliers = offensive_interactions * p1_types
+            p2_active_multipliers = defensive_interactions * p2_types
+
+            # Extract the max multiplier only for the types they actually have
+            max_offensive_multiplier = (
+                max(p1_active_multipliers) if sum(p1_types) > 0 else 1.0
+            )
+            max_defensive_multiplier = (
+                max(p2_active_multipliers) if sum(p2_types) > 0 else 1.0
+            )
+
             # Compute Advantage Score
-            p1_total_power = (p1_atk_mod * 2.5) - (p1_def_mod * 0.8)
-            p2_total_power = (p2_atk_mod * 2.5) - (p2_def_mod * 0.8)
+            p1_total_power = (p1_atk_mod * max_offensive_multiplier * 2.5) - (
+                p1_def_mod * 0.8
+            )
+            p2_total_power = (p2_atk_mod * max_defensive_multiplier * 2.5) - (
+                p2_def_mod * 0.8
+            )
 
             y_advantage = 1 / (1 + np.exp(-((p1_total_power - p2_total_power) * 1)))
 
             # Evaluate Tip Classification Target
             tip_scenario_class = 0
-            if p1_atk_mod <= 1.0 and p1_def_mod > 1.0:
-                tip_scenario_class = 1  # Walled & Vulnerable (Changed from 2)
+
+            # Prioritise Massive Type Advantages (Offensive Sweeper)
+            if max_offensive_multiplier >= 2.0:
+                tip_scenario_class = 2
+
+            # Penalise Severe Type Disadvantages combined with weak biometrics (Walled)
+            elif max_defensive_multiplier >= 2.0 and p1_atk_mod <= 1.0:
+                tip_scenario_class = 1
+
+            # Fallback to raw biometric evaluation for neutral type matchups
+            elif p1_atk_mod <= 1.0 and p1_def_mod > 1.0:
+                tip_scenario_class = 1
             elif p1_atk_mod > 1.5:
                 tip_scenario_class = 2
 
