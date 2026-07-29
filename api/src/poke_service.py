@@ -348,6 +348,7 @@ def run_team_generation_pipeline(
         enemy_team=enemy_team,
         starter_id=starter_id,
     )
+    optimizer.plot_optimization_progress(opponent=encounter_id)
 
     best_team = top_teams[0] if top_teams else []
 

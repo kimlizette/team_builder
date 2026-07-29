@@ -1,7 +1,10 @@
 import logging
 import random
 from collections import Counter
+from pathlib import Path
 
+import matplotlib
+import matplotlib.pyplot as plt
 import numpy as np
 import ollama
 import pandas as pd
@@ -13,11 +16,14 @@ from src.feature_engineering import transform_dominant_features
 logging.basicConfig(level=logging.INFO)
 log: logging.Logger = logging.getLogger(__name__)
 
+matplotlib.use("Agg")
+
 
 class PokemonGeneticOptimizer:
     def __init__(
         self, model, master_df: pd.DataFrame, combined_assets_df: pd.DataFrame
     ):
+        self.storage_dir = Path("storage")
         self.model = model
         self.master_df = (
             master_df.set_index("pid", drop=False)
@@ -31,6 +37,9 @@ class PokemonGeneticOptimizer:
         self.zero_padding = np.zeros(self.num_padding_features)
 
         self._matchup_cache = {}
+        # History tracking for GA visualization
+        self.history_max_fitness = []
+        self.history_avg_fitness = []
 
     def _get_interaction_vector(self, p1_types_bin, p2_types_bin):
         type_names = [col.replace("type_", "").lower() for col in constants.TYPE_COLS]
@@ -69,7 +78,7 @@ class PokemonGeneticOptimizer:
         enemy_team: list[int],
         starter_id: int,
         level_cap: int = 15,
-        generations: int = 40,
+        generations: int = 30,
         pop_size: int = 50,
     ) -> list[list[int]]:
         valid_pool = [pid for pid in available_pool if pid in self.master_df.index]
@@ -239,6 +248,26 @@ class PokemonGeneticOptimizer:
             best_starter_pid = max(viable_starter_stages)
             valid_pool.append(int(best_starter_pid))
 
+            # Dynamic scaling based on the Gym Leader's level cap
+        if level_cap <= 20:  # Early Game (e.g., Roxanne, Brawly)
+            req_core_bst = 250
+            req_cores = 1
+            req_stat_sum = 200
+            req_offense = 40
+            unevolved_penalty = 0
+        elif level_cap <= 40:  # Mid Game (e.g., Wattson, Flannery, Norman)
+            req_core_bst = 350
+            req_cores = 2
+            req_stat_sum = 300
+            req_offense = 60
+            unevolved_penalty = -100
+        else:  # Late Game (e.g., Tate & Liza, Wallace, Elite Four)
+            req_core_bst = 450
+            req_cores = 2
+            req_stat_sum = 380
+            req_offense = 75
+            unevolved_penalty = -200
+
         # GA evolution loop
         def generate_unique_team():
             pids = np.random.choice(valid_pool, 6, replace=(len(valid_pool) < 6))
@@ -259,8 +288,8 @@ class PokemonGeneticOptimizer:
 
             bsts = [self.master_df.loc[int(p), "bst"] for p in team]
             # A team must have at least 2 "Core" Pokemon (BST > 450)
-            cores = sum(1 for bst in bsts if bst > 450)
-            if cores < 2:
+            cores = sum(1 for bst in bsts if bst >= req_core_bst)
+            if cores < req_cores:
                 team_fitness -= 500
 
             if len(team_pids) < min(6, len(valid_pool)):
@@ -331,21 +360,21 @@ class PokemonGeneticOptimizer:
 
                     # Penalty for not being fully evolved
                     if row.get("fully_evolved", 1) == 0:
-                        team_fitness -= 200
+                        team_fitness += unevolved_penalty
+
                     # Penalty for level cap violation
                     if row.get("evolution_level", 0) > level_cap:
                         team_fitness -= 100
 
                     my_id_int = int(my_id)
                     stats = self.master_df.loc[my_id_int, constants.STATS_COLS]
-                    if stats.sum() < 300:
+
+                    if stats.sum() < req_stat_sum:
                         team_fitness -= 50
 
                     max_offense = max(stats.iloc[1], stats.iloc[3])
-                    # Require 75 offense for late game, but only 45 for early game (Level <= 30)
-                    min_offense_needed = 75 if level_cap > 30 else 45
 
-                    if max_offense < min_offense_needed:
+                    if max_offense < req_offense:
                         # Exempt the starter from being penalized for low base stats
                         if my_id_int != starter_id:
                             team_fitness -= 300
@@ -401,10 +430,34 @@ class PokemonGeneticOptimizer:
 
             return team_fitness
 
+        patience = 8
+        generations_without_improvement = 0
+        overall_best_fitness = -float("inf")
+
+        self.history_max_fitness = []
+        self.history_avg_fitness = []
+
         for gen in tqdm(
             range(generations), desc="Evolving Optimal Counter-Teams", unit="gen"
         ):
             scores = [calculate_fitness(team) for team in population]
+            self.history_max_fitness.append(max(scores))
+            self.history_avg_fitness.append(sum(scores) / len(scores))
+            current_best = max(scores)
+
+            # Early stopping if current_best > overall_best_fitness:
+            if current_best > overall_best_fitness:
+                overall_best_fitness = current_best
+                generations_without_improvement = 0  # Reset patience
+            else:
+                generations_without_improvement += 1
+
+            if generations_without_improvement >= patience:
+                log.info(
+                    f"Early stopping triggered at Generation {gen}. No improvement for {patience} generations."
+                )
+                break
+
             ranked_indices = np.argsort(scores)[::-1]
             population = [population[i] for i in ranked_indices]
             next_gen = population[: max(2, int(pop_size * 0.2))]
@@ -674,7 +727,7 @@ class PokemonGeneticOptimizer:
         tactical_mapping = {
             0: "Standard Matchup (Balanced Player 1 and Player 2 biometrics with neutral type interactions)",
             1: "Walled & Vulnerable (Disadvantageous type interactions and inferior Player 1 biometrics compared to Player 2)",
-            2: "Offensive Sweeper (Favorable type interactions and superior Player 1 offensive biometrics against Player 2)"
+            2: "Offensive Sweeper (Favorable type interactions and superior Player 1 offensive biometrics against Player 2)",
         }
         predicted_tactics = tactical_mapping.get(tip_class_id, "Standard Engagement")
 
@@ -730,3 +783,44 @@ class PokemonGeneticOptimizer:
                 f"The network predicts a {predicted_win_percentage}% advantage. Suggested Tactic: {predicted_tactics}.",
                 f"Ensure your team is trained to at least Level {level_cap}.",
             ]
+
+    def plot_optimization_progress(self, opponent: str):
+        """
+        Generates a line plot showing the Genetic Algorithm's fitness
+        improvements across generations.
+        """
+        if not hasattr(self, "history_max_fitness") or not self.history_max_fitness:
+            log.warning("No GA history found. Run the genetic algorithm first.")
+            return
+
+        plt.figure(figsize=(10, 6))
+
+        # Plot the tracked data
+        plt.plot(
+            self.history_max_fitness,
+            label="Max Fitness (Best Team)",
+            color="#2ca02c",
+            linewidth=2.5,
+        )
+        plt.plot(
+            self.history_avg_fitness,
+            label="Average Fitness",
+            color="#1f77b4",
+            linestyle="--",
+            linewidth=1.5,
+        )
+
+        # Formatting
+        plt.title(
+            f"Genetic Algorithm Optimisation Progress vs {opponent.capitalize()}",
+            fontsize=14,
+            fontweight="bold",
+        )
+        plt.xlabel("Generation", fontsize=12)
+        plt.ylabel("Fitness Score", fontsize=12)
+        plt.legend(loc="lower right")
+        plt.grid(True, linestyle=":", alpha=0.7)
+        plt.tight_layout()
+
+        plt.savefig(self.storage_dir / "ga_optimization_progress.png", dpi=300)
+        plt.close()
