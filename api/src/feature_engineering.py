@@ -9,26 +9,48 @@ from src import constants, helper
 
 
 class PokemonFeatureEngineer:
-    def __init__(self, moves_df, items_df, berries_df):
+    """
+    Handles the transformation of raw Pokémon data into numerical feature matrices
+    suitable for neural network ingestion.
+
+    This class provides a unified pipeline for Natural Language Processing (NLP)
+    on text-based assets (moves, items, berries) using Term Frequency-Inverse
+    Document Frequency (TF-IDF), as well as One-Hot Encoding for categorical typings.
+    """
+
+    def __init__(
+        self, moves_df: pd.DataFrame, items_df: pd.DataFrame, berries_df: pd.DataFrame
+    ):
+        """
+        Initialises the feature engineering module with raw DataFrames.
+
+        Args:
+            moves_df (pd.DataFrame): Moves dataframe.
+            items_df (pd.DataFrame): Items dataframe.
+            berries_df (pd.DataFrame): Berries dataframe.
+        """
         self.moves_df = moves_df
         self.items_df = items_df
         self.berries_df = berries_df
         self.tfidf_vectorizer = TfidfVectorizer()
         self.type_encoder = OneHotEncoder(sparse_output=False, handle_unknown="ignore")
 
-    def _vectorize_df(self, df: pd.DataFrame, prefix: str, vectorizer) -> pd.DataFrame:
-        matrix = vectorizer.fit_transform(df["description"]).toarray()
-        features = pd.DataFrame(
-            matrix,
-            columns=[f"{prefix}_{w}" for w in vectorizer.get_feature_names_out()],
-            index=df["name"],
-        )
-        return features
-
     def build_text_features(
         self,
     ) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
-        # 1. Combine ALL text into one unified corpus to share a single vocabulary
+        """
+        Builds a unified TF-IDF vocabulary across all text-based game assets to ensure
+        consistent vector dimensionality.
+
+        Applies custom stop-words to filter out highly frequent mechanical terminology
+        (e.g., 'power', 'ratio', 'turn') that does not provide distinct strategic value.
+
+        Returns:
+            tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]: tuple containing the vectorised
+            DataFrames for moves, items, and berries respectively.
+             All three share the exact same column dimensions.
+        """
+        # Combine all text into one unified matrix
         all_text = pd.concat(
             [
                 self.moves_df["effect"],
@@ -61,25 +83,23 @@ class PokemonFeatureEngineer:
         }
         custom_stop_words = list(ENGLISH_STOP_WORDS.union(pokemon_noise))
 
-        # 2. Train a SINGLE vectorizer on the entire Pokémon universe of text
+        # Train a single vectoriser
         master_vect = TfidfVectorizer(stop_words=custom_stop_words, max_features=None)
         master_vect.fit(all_text)
 
-        # Get the unified vocabulary words
         feature_names = master_vect.get_feature_names_out()
 
-        # 3. Helper function to safely vectorize and keep the index
+        # Helper function to vectorize and keep the index
         def _vectorize_with_master(
             df: pd.DataFrame, text_col: str, index_col: str
         ) -> pd.DataFrame:
             matrix = master_vect.transform(df[text_col].fillna("")).toarray()
             return pd.DataFrame(
                 matrix,
-                columns=feature_names,  # Notice no prefixes! Just the raw words.
+                columns=feature_names,
                 index=df[index_col],
             )
 
-        # 4. Generate the perfectly aligned DataFrames
         moves_features = _vectorize_with_master(self.moves_df, "effect", "name")
         item_features = _vectorize_with_master(self.items_df, "description", "name")
         berry_features = _vectorize_with_master(self.berries_df, "description", "name")
@@ -87,6 +107,15 @@ class PokemonFeatureEngineer:
         return moves_features, item_features, berry_features
 
     def encode_pokemon_types(self, pokemon_df: pd.DataFrame) -> pd.DataFrame:
+        """
+        Transforms categorical dual-typings into a binary multi-label format using One-Hot Encoding.
+
+        Args:
+            pokemon_df (pd.DataFrame): Pokemon dataframe.
+
+        Returns:
+            pd.DataFrame: matrix of binary encoded type classifications, indexed by Pokémon name.
+        """
         categories = [list(constants.TYPE_COLS)]
 
         encoder_t1 = OneHotEncoder(
@@ -103,7 +132,6 @@ class PokemonFeatureEngineer:
 
         combined_type_matrix = (t1_encoded + t2_encoded).clip(max=1.0)
 
-        # Structure into a clean DataFrame using your type categories
         type_features_df = pd.DataFrame(
             combined_type_matrix,
             columns=[f"{t}" for t in constants.TYPE_COLS],
@@ -120,6 +148,16 @@ class PokemonFeatureEngineer:
         types: pd.DataFrame,
         pokemon_df: pd.DataFrame,
     ):
+        """
+        Save the dataframes as CSV files.
+
+        Args:
+            moves (pd.DataFrame): vectorised moves dataframe.
+            items (pd.DataFrame): vectorised items dataframe.
+            berries (pd.DataFrame): vectorised berries dataframe.
+            types (pd.DataFrame): one hot encoded types dataframe.
+            pokemon_df (pd.DataFrame): Pokemon dataframe.
+        """
         helper.df_to_csv(moves, "moves_vect")
         helper.df_to_csv(items, "items_vect")
         helper.df_to_csv(berries, "berries_vect")
@@ -133,6 +171,16 @@ class PokemonFeatureEngineer:
         types_df: pd.DataFrame,
         moves_df: pd.DataFrame,
     ):
+        """
+        Creates a master dataframe by combining base stats, one-hot encoded typings,
+        pre-calculated interaction metrics, and calculates a composite move vector
+        by summing the TF-IDF arrays of a given entity's moveset.
+
+        Args:
+            pokemon_df (pd.DataFrame): Pokemon dataframe.
+            types_df (pd.DataFrame): One-hot encoded types dataframe.
+            moves_df (pd.DataFrame): Vectorised moves dataframe.
+        """
         identifier_columns = ["pid", "name"]
 
         stats_only = pokemon_df[identifier_columns + constants.STATS_COLS]
@@ -145,7 +193,7 @@ class PokemonFeatureEngineer:
         moves_lookup.index = moves_lookup.index.astype(str).str.strip().str.lower()
 
         def parse_and_sum_moves(move: str) -> pd.Series:
-            """Extracts the move names from the list and searches the dictionary for them."""
+            # Extracts the move names from the list and searches the dictionary for them.
             try:
                 move_list = ast.literal_eval(move) if isinstance(move, str) else move
                 if not isinstance(move_list, list) or len(move_list) == 0:
@@ -186,6 +234,18 @@ class PokemonFeatureEngineer:
 def transform_dominant_features(
     X: np.ndarray, bio_feature_cols: list, player_1_block_length: int
 ) -> np.ndarray:
+    """
+    Applies non-linear transformations to the biological feature matrix to amplify
+    extreme values for the neural network downstream.
+
+    Args:
+        X (np.ndarray): Raw numerical feature matrix.
+        bio_feature_cols (list): List of column names for biological features.
+        player_1_block_length (int): Length of the block for Player 1 features.
+
+    Returns:
+        np.ndarray: Transformed feature matrix.
+    """
     X_transformed = X.copy()
 
     # Defence transformation

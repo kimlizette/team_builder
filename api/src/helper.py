@@ -1,32 +1,59 @@
 import json
 from pathlib import Path
 
-import numpy as np
 import pandas as pd
 
 storage_dir = Path("storage")
 
 
 def csv_to_df(csv_name: str) -> pd.DataFrame:
+    """
+    Reads a CSV file from the storage directory and returns it as a pandas DataFrame.
+
+    Args:
+        csv_name (str): The name of the CSV file to read.
+
+    Returns:
+        pd.DataFrame: The DataFrame containing the CSV data.
+    """
     return pd.read_csv(storage_dir / f"{csv_name}.csv")
 
 
 def df_to_csv(df_data: pd.DataFrame, csv_name: str):
+    """
+    Saves a pandas DataFrame to a CSV file in the storage directory.
+
+    Args:
+        df_data (pd.DataFrame): The DataFrame to save.
+        csv_name (str): The name of the CSV file to create.
+    """
     df_data.to_csv(storage_dir / f"{csv_name}.csv", index=True)
 
 
 def dict_to_json(dict_data: list, json_name: str):
+    """
+    Saves a dictionary to a JSON file in the storage directory.
+
+    Args:
+        dict_data (list): The dictionary to save.
+        json_name (str): The name of the JSON file to create.
+    """
     with open(storage_dir / f"{json_name}.json", "w") as file:
         json.dump(dict_data, file)
 
 
 def json_to_dict(json_name: str):
+    """
+    Reads a JSON file from the storage directory and returns it as a dictionary.
+
+    Args:
+        json_name (str): The name of the JSON file to read.
+
+    Returns:
+        _type_: The dictionary containing the JSON data.
+    """
     with open(storage_dir / f"{json_name}.json", "r", encoding="utf-8") as file:
         return json.load(file)
-
-
-def save_np(out_name: str, np_array: list):
-    np.save(storage_dir / f"{out_name}.npy", np.array(np_array))
 
 
 def normalise_text(column: str, df: pd.DataFrame) -> pd.Series:

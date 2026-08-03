@@ -20,9 +20,22 @@ matplotlib.use("Agg")
 
 
 class PokemonGeneticOptimizer:
+    """
+    A genetic algorithm-based optimser for generating Pokémon teams that counter a given opponent's team.
+    """
+
     def __init__(
         self, model, master_df: pd.DataFrame, combined_assets_df: pd.DataFrame
     ):
+        """
+        Initialises the optimiser with a trained model, a master DataFrame of Pokémon data,
+        and a combined DataFrame of assets (items and berries).
+
+        Args:
+            model: The trained machine learning model used for predicting matchups.
+            master_df (pd.DataFrame): The master DataFrame containing Pokémon data.
+            combined_assets_df (pd.DataFrame): The DataFrame containing combined assets (items and berries).
+        """
         self.storage_dir = Path("storage")
         self.model = model
         self.master_df = (
@@ -41,7 +54,19 @@ class PokemonGeneticOptimizer:
         self.history_max_fitness = []
         self.history_avg_fitness = []
 
-    def _get_interaction_vector(self, p1_types_bin, p2_types_bin):
+    def _get_interaction_vector(
+        self, p1_types_bin: list[float], p2_types_bin: list[float]
+    ) -> list[float]:
+        """
+        Computes the interaction vector between two Pokémon based on their types.
+
+        Args:
+            p1_types_bin (list[float]): Player 1's type binary vector.
+            p2_types_bin (list[float]): Player 2's type binary vector.
+
+        Returns:
+            list[float]: The interaction vector representing the matchup dynamics.
+        """
         type_names = [col.replace("type_", "").lower() for col in constants.TYPE_COLS]
         p1_weighted = {
             type_names[i]: val for i, val in enumerate(p1_types_bin) if val > 0
@@ -80,7 +105,21 @@ class PokemonGeneticOptimizer:
         level_cap: int = 15,
         generations: int = 30,
         pop_size: int = 50,
-    ) -> list[list[int]]:
+    ) -> list:
+        """
+        Runs a genetic algorithm to generate optimal Pokémon teams that counter a given enemy team.
+
+        Args:
+            available_pool (list[int]): list of available Pokémon IDs (pids) to choose from.
+            enemy_team (list[int]): list of enemy Pokémon IDs (pids).
+            starter_id (int): the ID of the starter Pokémon.
+            level_cap (int, optional): the maximum level for the generated teams. Defaults to 15.
+            generations (int, optional): the number of generations for the genetic algorithm. Defaults to 30.
+            pop_size (int, optional): the population size for the genetic algorithm. Defaults to 50.
+
+        Returns:
+            list: list of optimal Pokémon teams, each represented as a list of Pokémon IDs (pids).
+        """
         valid_pool = [pid for pid in available_pool if pid in self.master_df.index]
 
         valid_enemy_team = [
@@ -517,12 +556,12 @@ class PokemonGeneticOptimizer:
 
             def sort_key(pkmn_id):
                 my_id_int = int(pkmn_id)
-                # 1. Base Neural Network Score
+                # Base Neural Network Score
                 nn_score = self._matchup_cache.get(
                     (my_id_int, enemy_lead_id), (0.0, 0)
                 )[0]
 
-                # 2. Tie-Breaker: Type Advantage (Checks if this Pokemon has a super-effective type)
+                # Tie-Breaker: Type Advantage (Checks if this Pokemon has a super-effective type)
                 type_advantage = 1.0
                 for attack_type in my_attack_types_map.get(my_id_int, []):
                     eff = 1.0
@@ -542,10 +581,17 @@ class PokemonGeneticOptimizer:
         return optimized_lead_teams
 
     @staticmethod
-    def assign_items_based_on_moves(team_pids, master_df):
+    def assign_items_based_on_moves(team_pids: list, master_df: pd.DataFrame):
         """
         Assigns held items based on a Pokémon's stats and innate typing,
         since numerical move damage is not yet available.
+
+        Args:
+            team_pids (list): List of Pokémon IDs (pids) in the team.
+            master_df (pd.DataFrame): The master DataFrame containing Pokémon data.
+
+        Returns:
+            _type_: A dictionary mapping Pokémon IDs to their assigned held items.
         """
         assigned_items = {}
 
@@ -597,7 +643,7 @@ class PokemonGeneticOptimizer:
         baseline_scores = {}
         item_scores_tracker = {}
 
-        # 1. Map Baseline (No Item) Scores
+        # Map Baseline (No Item) Scores
         for (
             my_id,
             my_item,
@@ -608,7 +654,7 @@ class PokemonGeneticOptimizer:
             if str(my_item).strip().lower() == "none":
                 baseline_scores[(my_id, enemy_id)] = score
 
-        # 2. Calculate Item Lift
+        # Calculate Item Lift
         for (
             my_id,
             my_item,
@@ -665,12 +711,23 @@ class PokemonGeneticOptimizer:
 
     def generate_dynamic_battle_tips(
         self,
-        recommended_team: list[int],
+        recommended_team: list,
         enemy_team: list[int],
         enemy_leader_name: str,
         level_cap: int,
     ) -> list[str]:
+        """
+        Generates dynamic battle tips based on the recommended team, enemy team, and other contextual information.
 
+        Args:
+            recommended_team (list): list of recommended Pokémon IDs (pids) for the player's team.
+            enemy_team (list[int]): enemy Pokémon IDs (pids) for the Gym Leader's team.
+            enemy_leader_name (str): leader name of the Gym Leader.
+            level_cap (int): The maximum level for the battle.
+
+        Returns:
+            list[str]: A list of dynamic battle tips.
+        """
         leader_title = enemy_leader_name.title()
 
         # Team Names and types
@@ -788,6 +845,9 @@ class PokemonGeneticOptimizer:
         """
         Generates a line plot showing the Genetic Algorithm's fitness
         improvements across generations.
+
+        Args:
+            opponent (str): name of the opponent.
         """
         if not hasattr(self, "history_max_fitness") or not self.history_max_fitness:
             log.warning("No GA history found. Run the genetic algorithm first.")

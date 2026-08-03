@@ -1153,6 +1153,9 @@ CATCHABLE_MILESTONES = {
     ],
     # Elite Four
     "elite four": [
+        65,  # Alakazam
+        68,  # Machamp
+        76,  # Golem
         345,  # Lileep
         346,  # Cradily
         303,  # Mawile

@@ -28,6 +28,19 @@ def get_trainer_team_details(
     starter_id: int,
     custom_team_ids: list[int] | None = None,
 ) -> pd.DataFrame:
+    """
+    Retrieves the details of a trainer's team based on their name and other criteria.
+
+    Args:
+        trainer_name (str): list of trainer names to search for.
+        trainer_teams_list (list): list of trainer team dictionaries containing team details.
+        pokemon_df (pd.DataFrame): Pokemon dataframe
+        starter_id (int): The Pokedex ID of the chosen starter
+        custom_team_ids (list[int] | None, optional): A list of Pokedex IDs for the custom team. Defaults to None.
+
+    Returns:
+        pd.DataFrame: A DataFrame containing the details of the requested trainer's team.
+    """
     target_name = str(trainer_name).strip().lower()
 
     # Custom
@@ -113,18 +126,29 @@ def get_trainer_team_details(
     return result_df[front_cols + other_cols]
 
 
-def _get_average_level(encounter_id):
+def _get_average_level(encounter_id: str) -> int | None:
+    """
+    Gets the average level of a trainer's team based on the encounter ID.
+
+    Args:
+        encounter_id (str): The encounter ID for which to get average level.
+
+    Returns:
+        int | None: The average level of the trainer's team, or None if not found.
+    """
     try:
         opponent_data = helper.json_to_dict("trainers_clean")
 
         for trainer in opponent_data:
             if trainer.get("trainer_name") == encounter_id.lower():
                 levels = [p.get("pokemon_lvl") for p in trainer.get("pokemon_team", [])]
-                return np.mean(levels) if levels else None
+                return round(np.mean(levels)) if levels else None
 
         return None
     except Exception as e:
-        print(f"Error: {e}")
+        log.error(
+            f"Error occurred while fetching average level for encounter '{encounter_id}': {e}"
+        )
         return None
 
 
@@ -226,6 +250,17 @@ def filter_by_encounter(
 def run_team_generation_pipeline(
     starter_id: int, encounter_id: str, custom: list[int] | None = None
 ) -> dict:
+    """
+    Runs the team generation pipeline based on the provided starter ID, encounter ID, and optional custom team.
+
+    Args:
+        starter_id (int): The Pokedex ID of the chosen starter
+        encounter_id (str): The encounter ID for which to generate a team
+        custom (list[int] | None, optional): A list of Pokedex IDs for the custom team. Defaults to None.
+
+    Returns:
+        dict: A dictionary containing the details of the generated team.
+    """
     pokemon_df = helper.csv_to_df("pokemon_clean")
     types_df = helper.csv_to_df("types_encoded")
     master_df = helper.csv_to_df("master")
@@ -255,7 +290,7 @@ def run_team_generation_pipeline(
     items_tfidf = items_tfidf.select_dtypes(include=["number"])
     berries_tfidf = berries_tfidf.select_dtypes(include=["number"])
 
-    moves_raw = helper.csv_to_df("moves_clean")  # ADDED THIS
+    moves_raw = helper.csv_to_df("moves_clean")
     items_raw = helper.csv_to_df("items_clean")
     berries_raw = helper.csv_to_df("berries_clean")
 
@@ -263,12 +298,10 @@ def run_team_generation_pipeline(
     item_names = items_raw["name"].astype(str).str.strip().str.lower().tolist()
     berry_names = berries_raw["name"].astype(str).str.strip().str.lower().tolist()
 
-    # 5. CRITICAL FIX: Set the indexes so string lookups work!
     moves_tfidf.index = move_names
     items_tfidf.index = item_names
     berries_tfidf.index = berry_names
 
-    # (The rest of your code continues normally...)
     combined_names = item_names + berry_names
     combined_assets_df = pd.concat([items_tfidf, berries_tfidf], axis=0)
     combined_assets_df.index = combined_names
@@ -430,7 +463,7 @@ def run_team_generation_pipeline(
         "tips": ai_battle_tips,
     }
 
-    print(result)
+    log.info(result)
     return result
 
 
