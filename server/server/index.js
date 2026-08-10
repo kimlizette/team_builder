@@ -31,8 +31,6 @@ function capitalizeFirstLetter(string) {
 // Endpoint to get encounter data
 app.get('/api/encounters', (req, res) => {
   const encounters = Object.keys(encounterData);
-  // Add "Custom Team" option at the end
-  encounters.push('Custom Team');
   res.json(encounters);
 });
 
