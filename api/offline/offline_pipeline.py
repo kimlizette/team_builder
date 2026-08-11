@@ -102,11 +102,6 @@ def run_offline() -> None:
 
     total_pipeline_time = time.perf_counter() - pipeline_start
 
-    # Print Summary Table
-    print("\n" + "=" * 65)
-    print("           OFFLINE PIPELINE EXECUTION BENCHMARK            ")
-    print("=" * 65)
-
     summary_data = []
     for step_name, elapsed in step_timings:
         pct = (elapsed / total_pipeline_time) * 100

@@ -185,3 +185,4 @@ storage/*
 !storage/pokemon.csv
 
 *.ipynb
+jupyter_files/*

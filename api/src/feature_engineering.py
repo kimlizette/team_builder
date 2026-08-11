@@ -4,6 +4,7 @@ import numpy as np
 import pandas as pd
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.preprocessing import OneHotEncoder
+from sklearn.feature_extraction.text import ENGLISH_STOP_WORDS
 
 from src import constants, helper
 
@@ -60,7 +61,6 @@ class PokemonFeatureEngineer:
         ).dropna()
 
         # Combine standard English stop words with Pokémon mechanical noise
-        from sklearn.feature_extraction.text import ENGLISH_STOP_WORDS
 
         pokemon_noise = {
             "user",

@@ -335,3 +335,14 @@ class PokemonMatchupGenerator:
         np.save(self.storage_dir / f"{self.X_out_file}.npy", X_matrix)
         np.save(self.storage_dir / f"{self.y_out_file}.npy", y_matrix)
         log.info("Generated tensors successfully saved in storage outputs")
+        log.info("Synthetic Data Dimensions")
+        log.info(
+            f"X_matrix shape: {X_matrix.shape}  # [P1_bio, P1_asset, P2_bio, P2_asset, Type_Interaction]"
+        )
+        log.info(
+            f"y_matrix shape: {y_matrix.shape}    # [Win_Probability, Tip_Classification]\n"
+        )
+
+        log.info("Sample Matchup Target Output (First Row)")
+        log.info(f"Win Probability Score: {y_matrix[0, 0]:.4f}")
+        log.info(f"Tip Scenario Class: {int(y_matrix[0, 1])}")

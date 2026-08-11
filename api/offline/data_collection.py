@@ -42,6 +42,7 @@ class PokemonDataScraper:
                 log.warning(
                     "No trainer containers identified. HTML structure may have updated."
                 )
+            log.info("Successfully extracted Generation 3 trainers")
             return trainers
         except requests.exceptions.RequestException as err:
             log.error(f"Network or HTTP issue while fetching trainers: {err}")
@@ -73,7 +74,7 @@ class PokemonDataScraper:
                 raise ValueError(
                     f"Expected at least two collapsible tables on Bulbapedia, but found {len(tables)}."
                 )
-
+            log.info("Successfully extracted Generation 3 items and berries tables")
             return tables[1], tables[0]  # items and berries
 
         except requests.exceptions.RequestException as net_err:
@@ -110,10 +111,10 @@ class PokemonDataScraper:
 
             if not moves_table:
                 raise ValueError(
-                    "Could not locate the primary moves data table with id='moves'."
+                    "Could not locate the primary moves data table with id='moves."
                 )
 
-            log.info("Successfully extracted Generation 3 moves table element.")
+            log.info("Successfully extracted Generation 3 moves table element")
             return moves_table
 
         except requests.exceptions.RequestException as net_err:

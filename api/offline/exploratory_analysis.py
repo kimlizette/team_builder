@@ -158,7 +158,8 @@ class PokemonExploratoryAnalyzer:
         plt.close()
 
     def plot_bst_by_type(self, pokemon_df: pd.DataFrame):
-        """_summary_
+        """
+        Generates and saves a violin plot of Base Stat Total (BST) distribution by primary type.
 
         Args:
             pokemon_df (pd.DataFrame): cleaned pokemon_df
@@ -201,6 +202,12 @@ class PokemonExploratoryAnalyzer:
         plt.close()
 
     def plot_type_vulnerability_heatmap(self, pokemon_df: pd.DataFrame):
+        """
+        Generates and saves a heatmap of average defensive vulnerabilities by primary type.
+
+        Args:
+            pokemon_df (pd.DataFrame): cleaned pokemon_df
+        """
         log.debug("Generating Type Vulnerability Heatmap")
 
         defence_cols = [col for col in pokemon_df.columns if col.startswith("defence_")]
@@ -236,6 +243,12 @@ class PokemonExploratoryAnalyzer:
         plt.close()
 
     def plot_trainer_level_curve(self, trainers_data: list):
+        """
+        Generates and saves a boxplot and stripplot of Pokémon levels for each trainer.
+
+        Args:
+            trainers_data (list): List of dictionaries containing trainer information and their Pokémon teams.
+        """
         log.debug("Generating Trainer Level Progression Plot")
         if not trainers_data:
             log.warning("No trainer data provided. Skipping level curve plot.")
@@ -293,6 +306,14 @@ class PokemonExploratoryAnalyzer:
     def plot_most_common_boss_pokemon(
         self, trainers_data: list, pokemon_df: pd.DataFrame, top_n: int = 10
     ):
+        """
+        Generates and saves a bar chart of the most frequently used Pokémon by major trainers.
+
+        Args:
+            trainers_data (list): List of dictionaries containing trainer information and their Pokémon teams.
+            pokemon_df (pd.DataFrame): cleaned pokemon_df
+            top_n (int, optional): Number of top Pokémon to display. Defaults to 10.
+        """
         log.debug("Generating Most Common Boss Pokémon Plot")
         if not trainers_data or pokemon_df.empty:
             log.warning("Missing data. Skipping common boss pokemon plot.")
