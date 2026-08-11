@@ -8,6 +8,7 @@ from keras.layers import Concatenate, Dense, Dropout, Input
 from keras.models import Model
 from keras.optimizers import Adam
 from keras.regularizers import l2
+from sklearn.metrics import accuracy_score, f1_score, mean_absolute_error
 from sklearn.model_selection import train_test_split
 from sklearn.preprocessing import StandardScaler
 
@@ -225,6 +226,7 @@ class PokemonNNTrainer:
         model_out = self.storage_dir / "matchup_evaluator.keras"
         self.model.save(model_out)
         self._plot_learning_curves()
+        self._evaluate_metrics(X_val_main, X_val_math, y_train, y_val)
 
     def _plot_learning_curves(self):
         """
@@ -285,3 +287,57 @@ class PokemonNNTrainer:
 
         chart_out = self.storage_dir / "nn_training_evaluation.png"
         plt.savefig(chart_out, dpi=300, bbox_inches="tight")
+
+    def _evaluate_metrics(
+        self,
+        X_val_main: np.ndarray,
+        X_val_math: np.ndarray,
+        y_train: np.ndarray,
+        y_val: np.ndarray,
+    ):
+        """
+        Calculates baselines and evaluation metrics for the thesis placeholders.
+
+        Args:
+            X_val_main (np.ndarray): array of validation features excluding interaction features.
+            X_val_math (np.ndarray): array of validation interaction features.
+            y_train (np.ndarray): array of training targets.
+            y_val (np.ndarray): array of validation targets.
+        """
+        log.info("Calculating evaluation metrics and baselines")
+
+        # Predictions
+        preds = self.model.predict([X_val_main, X_val_math])
+        pred_advantage = preds[0].flatten()
+        pred_tips = np.argmax(preds[1], axis=-1)
+
+        y_val_advantage = y_val[:, 0]
+        y_val_tips = y_val[:, 1]
+        y_train_advantage = y_train[:, 0]
+        y_train_tips = y_train[:, 1]
+
+        # Regression
+        mean_adv = np.mean(y_train_advantage)
+        baseline_pred_adv = np.full_like(y_val_advantage, mean_adv)
+
+        baseline_mae = mean_absolute_error(y_val_advantage, baseline_pred_adv)
+        model_mae = mean_absolute_error(y_val_advantage, pred_advantage)
+        mae_reduction = ((baseline_mae - model_mae) / baseline_mae) * 100
+
+        # Classification
+        majority_class = np.bincount(y_train_tips.astype(int)).argmax()
+        baseline_pred_tips = np.full_like(y_val_tips, majority_class)
+
+        baseline_acc = accuracy_score(y_val_tips, baseline_pred_tips)
+        model_acc = accuracy_score(y_val_tips, pred_tips)
+        model_f1_macro = f1_score(y_val_tips, pred_tips, average="macro")
+
+        log.info("Regression")
+        log.info(f"Baseline MAE: {baseline_mae:.4f}")
+        log.info(f"MTL Model MAE: {model_mae:.4f}")
+        log.info(f"MAE Reduction: {mae_reduction:.2f}%\n")
+
+        log.info("Classification")
+        log.info(f"Baseline Accuracy: {baseline_acc * 100:.2f}%")
+        log.info(f"MTL Model Accuracy: {model_acc * 100:.2f}%")
+        log.info(f"Model Macro-F1: {model_f1_macro:.4f}")
