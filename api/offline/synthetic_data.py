@@ -103,8 +103,6 @@ class PokemonMatchupGenerator:
         berries_tfidf = helper.csv_to_df("berries_vect")
         berries_tfidf.columns = range(berries_tfidf.shape[1])
 
-        moves_df = helper.csv_to_df("moves_clean")
-
         berries_tfidf.index = berries_tfidf.index.astype(str).str.strip().str.lower()
         asset_values = berries_tfidf.select_dtypes(include=["number"]).values.astype(
             float
@@ -123,16 +121,16 @@ class PokemonMatchupGenerator:
             col_name: idx for idx, col_name in enumerate(bio_feature_cols)
         }
 
-        return master_df, moves_df, asset_values, all_bios, bio_col_idx_map
+        return master_df, asset_values, all_bios, bio_col_idx_map
 
-    def _build_move_lookup(self, master_df: pd.DataFrame, moves_df: pd.DataFrame):
+    def _build_move_lookup(self, master_df: pd.DataFrame):
         """
         Parses available moves to cache the elemental type indices for each Pokemon
 
         Args:
             master_df (pd.DataFrame): master dataframe
-            moves_df (pd.DataFrame): moves dataframe
         """
+        moves_df = helper.csv_to_df("moves_clean")
         type_name_to_idx = {
             t_col.replace("type_", "").lower(): idx
             for idx, t_col in enumerate(constants.TYPE_COLS)
@@ -232,12 +230,12 @@ class PokemonMatchupGenerator:
         """
 
         # Prepare Data
-        master_df, moves_df, asset_values, all_bios, bio_col_idx_map = (
+        master_df, asset_values, all_bios, bio_col_idx_map = (
             self._prepare_feature_matrices(master_file)
         )
 
         # Lookups
-        self._build_move_lookup(master_df, moves_df)
+        self._build_move_lookup(master_df)
 
         log.info(
             f"Assembling {num_samples} synthetic multi-dimensional battle matchups"

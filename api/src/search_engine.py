@@ -395,7 +395,7 @@ class PokemonGeneticOptimizer:
                     score, tip = self._matchup_cache[
                         (int(my_id), int(enemy_id), str(enemy_item))
                     ]  # Multiplies NN Regression result
-                    team_fitness += score * 15
+                    team_fitness += score * 200
 
                     # Penalty for not being fully evolved
                     if row.get("fully_evolved", 1) == 0:

@@ -14,11 +14,11 @@ logging.basicConfig(level=logging.INFO)
 log: logging.Logger = logging.getLogger(__name__)
 
 
-ai_assets_path: Path = Path("storage")
+storage_dir: Path = Path("storage")
 
-# AI Assets
+# Assets
 log.debug("Loading AI assets")
-model = load_model(ai_assets_path / "matchup_evaluator.keras", compile=False)
+model = load_model(storage_dir / "matchup_evaluator.keras", compile=False)
 
 
 def get_trainer_team_details(
