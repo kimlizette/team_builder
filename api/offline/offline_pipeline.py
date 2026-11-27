@@ -96,9 +96,9 @@ def run_offline() -> None:
     def step6():
         trainer = PokemonNNTrainer()
         X_train, X_val, y_train, y_val = trainer.load_and_preprocess_data()
-        trainer.train(X_train, X_val, y_train, y_val, epochs=40, batch_size=128)
+        trainer.train(X_train, X_val, y_train, y_val, epochs=50, batch_size=128)
 
-    execute_step("Step 6: Neural Network Training (40 Epochs)", step6)
+    execute_step("Step 6: Neural Network Training (50 Epochs)", step6)
 
     total_pipeline_time = time.perf_counter() - pipeline_start
 

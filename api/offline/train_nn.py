@@ -175,7 +175,7 @@ class PokemonNNTrainer:
         X_val: np.ndarray,
         y_train: np.ndarray,
         y_val: np.ndarray,
-        epochs: int = 40,
+        epochs: int = 50,
         batch_size: int = 128,
     ):
         """
@@ -189,7 +189,7 @@ class PokemonNNTrainer:
             X_val (np.ndarray): preprocessed validation feature matrix
             y_train (np.ndarray): training target matrix (Advantage, Tip Class)
             y_val (np.ndarray): validation target matrix (Advantage, Tip Class)
-            epochs (int, optional): max number of training epochs. Defaults to 40
+            epochs (int, optional): max number of training epochs. Defaults to 50
             batch_size (int, optional): samples per gradient update. Defaults to 128
         """
         if self.model is None:
