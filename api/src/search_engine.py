@@ -1,13 +1,12 @@
 import logging
+import os
 import random
 from collections import Counter
 from pathlib import Path
 
-import matplotlib
-import matplotlib.pyplot as plt
 import numpy as np
-import ollama
 import pandas as pd
+import requests
 from tqdm import tqdm
 
 from src import constants
@@ -15,8 +14,6 @@ from src.feature_engineering import transform_dominant_features
 
 logging.basicConfig(level=logging.INFO)
 log: logging.Logger = logging.getLogger(__name__)
-
-matplotlib.use("Agg")
 
 
 class PokemonGeneticOptimizer:
@@ -36,7 +33,7 @@ class PokemonGeneticOptimizer:
             master_df (pd.DataFrame): The master DataFrame containing Pokémon data.
             combined_assets_df (pd.DataFrame): The DataFrame containing combined assets (items and berries).
         """
-        self.storage_dir = Path("storage")
+        self.storage_dir = Path(__file__).resolve().parent.parent / "storage"
         self.model = model
         self.master_df = (
             master_df.set_index("pid", drop=False)
@@ -815,31 +812,86 @@ class PokemonGeneticOptimizer:
         """
 
         try:
-            response = ollama.chat(
-                model="llama3",
-                messages=[
-                    {"role": "system", "content": system_instructions},
-                    {"role": "user", "content": data_context},
-                ],
-                options={"temperature": 0.2},
-            )
-
-            raw_text = response["message"]["content"]
+            raw_text = self._call_llm(system_instructions, data_context)
             ai_tips = [
                 line.strip("*•- ")
                 for line in raw_text.strip().split("\n")
                 if line.strip()
             ]
 
-            return ai_tips[:3]
+            if ai_tips:
+                return ai_tips[:3]
 
         except Exception as e:
-            log.error(f"Local AI inference failed: {e}")
-            return [
-                f"Deploy {team_names[0]} to counter {leader_title}'s {dominant_type} types.",
-                f"The network predicts a {predicted_win_percentage}% advantage. Suggested Tactic: {predicted_tactics}.",
-                f"Ensure your team is trained to at least Level {level_cap}.",
-            ]
+            log.error(f"LLM inference failed: {e}")
+
+        return [
+            f"Deploy {team_names[0]} to counter {leader_title}'s {dominant_type} types.",
+            f"The network predicts a {predicted_win_percentage}% advantage. Suggested Tactic: {predicted_tactics}.",
+            f"Ensure your team is trained to at least Level {level_cap}.",
+        ]
+
+    def _call_llm(self, system_instructions: str, data_context: str) -> str:
+        """Calls a hosted LLM (Gemini or Groq/OpenAI-compatible) if configured,
+        falling back to local Ollama when running locally."""
+        gemini_key = os.getenv("GEMINI_API_KEY")
+        if gemini_key:
+            model_name = os.getenv("GEMINI_MODEL", "gemini-2.5-flash")
+            url = (
+                f"https://generativelanguage.googleapis.com/v1beta/models/"
+                f"{model_name}:generateContent"
+            )
+            resp = requests.post(
+                url,
+                params={"key": gemini_key},
+                json={
+                    "systemInstruction": {"parts": [{"text": system_instructions}]},
+                    "contents": [{"parts": [{"text": data_context}]}],
+                    "generationConfig": {"temperature": 0.2},
+                },
+                timeout=15,
+            )
+            resp.raise_for_status()
+            data = resp.json()
+            return data["candidates"][0]["content"]["parts"][0]["text"]
+
+        groq_or_llm_key = os.getenv("GROQ_API_KEY") or os.getenv("LLM_API_KEY")
+        if groq_or_llm_key:
+            base_url = os.getenv(
+                "LLM_BASE_URL", "https://api.groq.com/openai/v1/chat/completions"
+            )
+            model_name = os.getenv("LLM_MODEL", "llama-3.3-70b-versatile")
+            resp = requests.post(
+                base_url,
+                headers={
+                    "Authorization": f"Bearer {groq_or_llm_key}",
+                    "Content-Type": "application/json",
+                },
+                json={
+                    "model": model_name,
+                    "messages": [
+                        {"role": "system", "content": system_instructions},
+                        {"role": "user", "content": data_context},
+                    ],
+                    "temperature": 0.2,
+                },
+                timeout=15,
+            )
+            resp.raise_for_status()
+            return resp.json()["choices"][0]["message"]["content"]
+
+        # Optional local fallback when running with Ollama installed
+        import ollama
+
+        response = ollama.chat(
+            model=os.getenv("OLLAMA_MODEL", "llama3"),
+            messages=[
+                {"role": "system", "content": system_instructions},
+                {"role": "user", "content": data_context},
+            ],
+            options={"temperature": 0.2},
+        )
+        return response["message"]["content"]
 
     def plot_optimization_progress(self, opponent: str):
         """
@@ -852,6 +904,11 @@ class PokemonGeneticOptimizer:
         if not hasattr(self, "history_max_fitness") or not self.history_max_fitness:
             log.warning("No GA history found. Run the genetic algorithm first.")
             return
+
+        import matplotlib
+
+        matplotlib.use("Agg")
+        import matplotlib.pyplot as plt
 
         plt.figure(figsize=(10, 6))
 

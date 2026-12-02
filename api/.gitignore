@@ -180,9 +180,20 @@ cython_debug/
 .cursorignore
 .cursorindexingignore
 
-# Ignore files inside storage/
+# Ignore large training/debug files inside storage/, keep small runtime assets
 storage/*
 !storage/pokemon.csv
+!storage/matchup_evaluator.keras
+!storage/pokemon_clean.csv
+!storage/types_encoded.csv
+!storage/master.csv
+!storage/trainers_clean.json
+!storage/moves_clean.csv
+!storage/moves_vect.csv
+!storage/items_clean.csv
+!storage/items_vect.csv
+!storage/berries_clean.csv
+!storage/berries_vect.csv
 
 *.ipynb
 jupyter_files/*

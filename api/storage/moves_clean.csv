@@ -1,0 +1,57 @@
+,name,type,effect
+0,aerial ace,flying,ignores accuracy and evasiveness
+1,air cutter,flying,high critical hit ratio
+2,arm thrust,fighting,hits two five times in one turn
+3,astonish,ghost,cause flinching
+4,blast burn,fire,user must recharge next turn
+5,blaze kick,fire,high critical hit ratio inflicts burn
+6,bounce,flying,springs up on first turn attacks on second inflicts paralysis
+7,brick break,fighting,breaks through reflect and light screen barriers
+8,bullet seed,grass,hits two five times in one turn
+9,covet,normal,opponents item is stolen by the user
+10,crush claw,normal,lowers opponents defense
+11,dive,water,dives underwater on first turn attacks on second turn
+12,doom desire,steel,damage occurs two turns later
+13,endeavor,normal,reduces opponents hp to same as users
+14,eruption,fire,stronger when the users hp is higher
+15,extrasensory,psychic,cause flinching
+16,facade,normal,power doubles if user has status problem
+17,fake out,normal,user attacks first foe flinches only usable on first turn
+18,focus punch,fighting,if the user is hit before attacking it flinches instead
+19,frenzy plant,grass,user must recharge next turn
+20,heat wave,fire,inflicts burn
+21,hydro cannon,water,user must recharge next turn
+22,ice ball,ice,doubles in power each turn for five turns
+23,icicle spear,ice,hits two five times in one turn
+24,knock off,dark,removes opponents held item for the rest of the battle
+25,leaf blade,grass,high critical hit ratio
+26,luster purge,psychic,lowers opponents special defense
+27,magical leaf,grass,ignores accuracy and evasiveness
+28,meteor mash,steel,raises users attack
+29,mist ball,psychic,lowers opponents sp_atk
+30,mud shot,ground,lowers opponents speed
+31,muddy water,water,lowers opponents accuracy
+32,needle arm,grass,cause flinching
+33,overheat,fire,lowers users stat sp_atk
+34,poison fang,poison,inflicts poison
+35,poison tail,poison,high critical hit ratio inflicts poison
+36,psycho boost,psychic,lowers users stat sp_atk
+37,revenge,fighting,power increases if user was hit first
+38,rock blast,rock,hits two five times in one turn
+39,rock tomb,rock,lowers opponents speed
+40,sand tomb,ground,traps opponent damaging them for four five turns
+41,secret power,normal,effects of the attack vary with the location
+42,shadow punch,ghost,ignores accuracy and evasiveness
+43,sheer cold,ice,one hit ko if it hits
+44,shock wave,electric,ignores accuracy and evasiveness
+45,signal beam,bug,inflicts confusion
+46,silver wind,bug,raises all stats of user at once
+47,sky uppercut,fighting,hits the opponent even during fly
+48,smelling salts,normal,power doubles if opponent is paralysis but cures it
+49,spit up,normal,power depends on how many times the user performed stockpile
+50,superpower,fighting,lowers users stat attack and defense
+51,uproar,normal,user attacks for three turns and prevents sleep
+52,volt tackle,electric,user receives recoil damage inflicts paralysis
+53,water pulse,water,inflicts confusion
+54,water spout,water,the higher the users hp the higher the damage caused
+55,weather ball,normal,moves power and type changes with the weather

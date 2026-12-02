@@ -1,0 +1,22 @@
+,name,description
+0,cheri berry,heals paralysis in battle
+1,chesto berry,heals sleep in battle
+2,pecha berry,heals poison in battle
+3,rawst berry,heals a burn in battle
+4,aspear berry,heals freeze in battle
+5,leppa berry,restores 10 pp in battle
+6,oran berry,restores 10 hp in battle
+7,persim berry,heals confusion in battle
+8,lum berry,heals any status problem in battle
+9,sitrus berry,restores 30 hp in battle
+10,figy berry,restores hp but may confuse
+11,wiki berry,restores hp but may confuse
+12,mago berry,restores hp but may confuse
+13,aguav berry,restores hp but may confuse
+14,iapapa berry,restores hp but may confuse
+15,liechi berry,raises attack in a pinch
+16,ganlon berry,raises defense in a pinch
+17,salac berry,raises speed in a pinch
+18,petaya berry,raises sp_atk in a pinch
+19,apicot berry,raises sp_def in a pinch
+20,starf berry,sharply boosts a stat in a pinch

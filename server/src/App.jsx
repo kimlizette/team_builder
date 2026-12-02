@@ -20,6 +20,18 @@ import { Renew, Add, TrashCan } from '@carbon/icons-react';
 import axios from 'axios';
 import './App.scss';
 
+const API_BASE_URL = (import.meta.env.VITE_API_URL || '').replace(/\/$/, '');
+if (API_BASE_URL) {
+  axios.defaults.baseURL = API_BASE_URL;
+}
+
+const resolveSpriteUrl = (spritePath) => {
+  if (!spritePath || !spritePath.startsWith('/sprites/')) {
+    return spritePath;
+  }
+  return `${import.meta.env.BASE_URL}${spritePath.slice(1)}`;
+};
+
 function App() {
   const [starters] = useState([
     { id: '255', text: 'Torchic', pokedex_id: '255' },
@@ -103,7 +115,7 @@ function App() {
   const addPokemonSprite = (pokemon) => {
     return {
       ...pokemon,
-      image: `/sprites/pokemons/${pokemon.name.toLowerCase()}.png`
+      image: resolveSpriteUrl(`/sprites/pokemons/${pokemon.name.toLowerCase()}.png`)
     };
   };
 
@@ -313,7 +325,7 @@ function App() {
                         {customTeam.map((pokemon, idx) => (
                           <div key={idx} className="custom-pokemon-card">
                             <img
-                              src={`/sprites/pokemons/${pokemon.name.toLowerCase()}.png`}
+                              src={resolveSpriteUrl(`/sprites/pokemons/${pokemon.name.toLowerCase()}.png`)}
                               alt={pokemon.name}
                               className="pokemon-sprite"
                               onError={(e) => {
@@ -361,7 +373,7 @@ function App() {
                   {/* Trainer Info Section */}
                   <div className="trainer-info">
                     <img
-                      src={selectedEncounter.trainerImage}
+                      src={resolveSpriteUrl(selectedEncounter.trainerImage)}
                       alt={selectedEncounter.trainerName}
                       className="trainer-image"
                     />
@@ -375,7 +387,7 @@ function App() {
                     {encounterPokemon.map((pokemon, idx) => (
                       <div key={idx} className="opponent-pokemon-card">
                         <img
-                          src={pokemon.image}
+                          src={resolveSpriteUrl(pokemon.image)}
                           alt={pokemon.name}
                           className="pokemon-sprite"
                         />
@@ -398,7 +410,7 @@ function App() {
                           <div className="pokemon-held-item">
                             <span className="held-label">Held:</span>
                             <img
-                              src={`/sprites/items/${pokemon.heldItem.toLowerCase().replace(/ /g, '-')}.png`}
+                              src={resolveSpriteUrl(`/sprites/items/${pokemon.heldItem.toLowerCase().replace(/ /g, '-')}.png`)}
                               alt={pokemon.heldItem}
                               title={pokemon.heldItem}
                               className="item-sprite"

@@ -1,9 +1,25 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
+import fs from 'fs';
+import path from 'path';
+
+function copySpritesPlugin() {
+  return {
+    name: 'copy-sprites',
+    closeBundle() {
+      const srcDir = path.resolve(__dirname, 'sprites');
+      const destDir = path.resolve(__dirname, 'dist', 'sprites');
+      if (fs.existsSync(srcDir)) {
+        fs.cpSync(srcDir, destDir, { recursive: true });
+      }
+    },
+  };
+}
 
 // https://vitejs.dev/config/
 export default defineConfig({
-  plugins: [react()],
+  base: process.env.VITE_BASE_PATH || '/',
+  plugins: [react(), copySpritesPlugin()],
   css: {
     preprocessorOptions: {
       scss: {

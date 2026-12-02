@@ -3,7 +3,7 @@ from pathlib import Path
 
 import pandas as pd
 
-storage_dir = Path("storage")
+storage_dir = Path(__file__).resolve().parent.parent / "storage"
 
 
 def csv_to_df(csv_name: str) -> pd.DataFrame:
