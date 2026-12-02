@@ -1,12 +1,9 @@
 uvicorn
 fastapi
+pydantic
+numpy
 pandas
-requests
-beautifulsoup4
-matplotlib
-seaborn
-wordcloud
+h5py
 scikit-learn
-tensorflow
+requests
 tqdm
-ollama

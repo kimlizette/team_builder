@@ -1,24 +1,25 @@
 # python -m src.poke_service
 import logging
+import os
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
-from tensorflow.keras.models import load_model
 
 from src import constants, helper
 from src.asset_recommender import AssetRecommender
+from src.model_inference import load_matchup_model
 from src.search_engine import PokemonGeneticOptimizer
 
 logging.basicConfig(level=logging.INFO)
 log: logging.Logger = logging.getLogger(__name__)
 
 
-storage_dir: Path = Path("storage")
+storage_dir: Path = Path(__file__).resolve().parent.parent / "storage"
 
 # Assets
 log.debug("Loading AI assets")
-model = load_model(storage_dir / "matchup_evaluator.keras", compile=False)
+model = load_matchup_model(storage_dir / "matchup_evaluator.keras")
 
 
 def get_trainer_team_details(
@@ -345,7 +346,8 @@ def run_team_generation_pipeline(
         }
 
     available_pool_ids = available_pokemon_df["pid"].astype(int).tolist()
-    helper.df_to_csv(available_pokemon_df, "pool")
+    if os.getenv("SAVE_DEBUG_ARTIFACTS") == "1":
+        helper.df_to_csv(available_pokemon_df, "pool")
 
     enemy_team = []
     item_col = "item" if "item" in opponent_team_df.columns else "held_item"
@@ -381,7 +383,8 @@ def run_team_generation_pipeline(
         enemy_team=enemy_team,
         starter_id=starter_id,
     )
-    optimizer.plot_optimization_progress(opponent=encounter_id)
+    if os.getenv("SAVE_DEBUG_ARTIFACTS") == "1":
+        optimizer.plot_optimization_progress(opponent=encounter_id)
 
     best_team = top_teams[0] if top_teams else []
 

@@ -1,0 +1,75 @@
+,name,description
+0,potion,restores the hp by 20 points
+1,antidote,heals poison
+2,burn heal,heals burn
+3,ice heal,heals freeze
+4,awakening,heals sleep
+5,parlyz heal,heals a paralysis
+6,full restore,fully restores the hp and status
+7,max potion,fully restores the hp
+8,hyper potion,restores the hp by 200 points
+9,super potion,restores the hp by 50 points
+10,full heal,heals all the status problems of one
+11,revive,revives a fainted with half its hp
+12,max revive,revives a fainted with all its hp
+13,fresh water,restores hp by 50 points
+14,soda pop,restores hp by 60 points
+15,lemonade,restores hp by 80 points
+16,moomoo milk,restores hp by 100 points
+17,energypowder,restores hp by 50 points
+18,energy root,restores hp by 200 points
+19,heal powder,heals all status problems
+20,revival herb,revives a fainted
+21,ether,restores the pp of a selected move by 10
+22,max ether,fully restores the pp of a selected move
+23,elixir,restores the pp of all moves by 10
+24,max elixir,fully restores the pp s moves
+25,lava cookie,heals all status problems
+26,blue flute,heals sleep
+27,yellow flute,snaps out of confusion
+28,red flute,snaps out of attraction
+29,berry juice,restores hp by 20 points
+30,sacred ash,fully revives and restores all fainted
+31,hp up,raises the base hp of one
+32,protein,raises the base attack stat of one
+33,iron,raises the base defense stat of one
+34,carbos,raises the base speed stat of one
+35,calcium,raises the base sp_atk stat of one
+36,pp up,raises the maximum pp of a selected move
+37,zinc,raises the base sp_def stat of one
+38,pp max,raises the pp of a move to its maximum points
+39,guard spec,prevents stat reduction when used in battle
+40,x attack,raises the stat attack during one battle
+41,x defend,raises the stat defense during one battle
+42,x speed,raises the stat speed during one battle
+43,x accuracy,raises accuracy of attack moves during one battle
+44,x special,raises the stat sp_atk during one battle
+45,white herb,restores any lowered stat
+46,macho brace,promotes growth but reduces speed
+47,mental herb,snaps out of infatuation
+48,silverpowder,raises the power of bug type moves
+49,soul dew,raises sp_atk and sp_def of latios and latias
+50,deepseatooth,raises the sp_atk of clamperl
+51,deepseascale,raises the sp_def of clamperl
+52,focus band,occasionally prevents fainting
+53,metal coat,raises the power of steel type moves
+54,leftovers,gradually restores hp in battle
+55,light ball,raises the sp_atk of pikachu
+56,soft sand,raises the power of ground type moves
+57,hard stone,raises the power of rock type moves
+58,miracle seed,raises the power of grass type moves
+59,blackglasses,raises the power of dark type moves
+60,black belt,boosts fighting type moves
+61,magnet,boosts electric type moves
+62,mystic water,raises the power of water type moves
+63,sharp beak,raises the power of flying type moves
+64,poison barb,raises the power of poison type moves
+65,nevermeltice,raises the power of ice type moves
+66,spell tag,raises the power of ghost type moves
+67,twistedspoon,boosts psychic type moves
+68,charcoal,raises the power of fire type moves
+69,dragon fang,raises the power of dragon type moves
+70,silk scarf,raises the power of normal type moves
+71,shell bell,restores hp upon striking the foe
+72,sea incense,slightly boosts water type moves
+73,lax incense,slightly lowers the foes accuracy
